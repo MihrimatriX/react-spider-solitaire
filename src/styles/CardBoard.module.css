@@ -1,0 +1,59 @@
+.page {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.table {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.board {
+  /* Size container: cards read its height (cqh) to squeeze long columns. */
+  container-type: size;
+  /* Containment makes this a stacking context; lift it so dragged cards pass over the stock row. */
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  padding: calc(var(--gap) * 2)
+    calc(var(--gap) + env(safe-area-inset-right, 0px)) 0
+    calc(var(--gap) + env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-evenly;
+  box-sizing: border-box;
+}
+
+.pauseOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
+  color: var(--ink);
+  font: 700 2.4rem/1 var(--font);
+  letter-spacing: -0.02em;
+  background: rgb(7 38 25 / 0.72);
+  backdrop-filter: blur(14px) saturate(0.8);
+  -webkit-backdrop-filter: blur(14px) saturate(0.8);
+}
+
+.pauseOverlay span {
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-dim);
+}

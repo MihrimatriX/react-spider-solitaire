@@ -1,0 +1,28 @@
+.bottomCardBoard {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  height: calc(var(--card-h) + 2 * var(--gap));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: linear-gradient(to top, rgb(var(--shadow) / 0.35), transparent);
+}
+
+/* Completed runs, newest on the right. The dashed slot shows where they land. */
+.foundation {
+  position: absolute;
+  top: var(--gap);
+  right: calc(var(--gap) + env(safe-area-inset-right, 0px));
+  width: var(--card-w);
+  height: var(--card-h);
+  box-sizing: border-box;
+  border-radius: var(--card-r);
+  outline: 1.5px dashed rgb(242 238 225 / 0.18);
+  outline-offset: -1.5px;
+}
+
+.pile {
+  position: absolute;
+  top: 0;
+  width: var(--card-w);
+  height: var(--card-h);
+}

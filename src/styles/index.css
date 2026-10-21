@@ -1,0 +1,178 @@
+:root {
+  /* Every card size derives from --card-w: ten columns fit the width, and a card stays under ~1/4 of the height. */
+  --gap: clamp(3px, 1vw, 14px);
+  --safe-x: calc(env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
+  --card-w: min(110px, calc((100vw - var(--safe-x) - 11 * var(--gap)) / 10), 18dvh);
+  --card-h: calc(var(--card-w) * 1.36);
+  --card-r: calc(var(--card-w) * 0.06);
+  /* Multiplier on the natural column fan; tall screens have room to spread. */
+  --fan: 1;
+
+  --felt-1: #1f6e49;
+  --felt-2: #11492f;
+  --felt-3: #072619;
+  --ink: #f2eee1;
+  --ink-dim: rgb(242 238 225 / 0.6);
+  --accent: #e8c26a;
+  --accent-ink: #2b2208;
+  /* Shadow colour: the felt's own deep green, not black. */
+  --shadow: 3 22 13;
+  --font: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (orientation: portrait) {
+  :root {
+    --fan: 1.8;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background: radial-gradient(
+      ellipse 120% 90% at 50% 30%,
+      var(--felt-1) 0%,
+      var(--felt-2) 55%,
+      var(--felt-3) 100%
+    )
+    fixed;
+  background-color: var(--felt-2);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Felt grain: grayscale noise, soft-light blended over the table. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* SweetAlert2: dialogs and toasts dressed for the table */
+.swal2-custom-popup {
+  border-radius: 20px !important;
+  background: #0f3b28 !important;
+  color: var(--ink) !important;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: 0 24px 60px rgb(var(--shadow) / 0.6) !important;
+  font-family: var(--font);
+}
+
+.swal2-custom-title {
+  font-size: 2.2rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  color: var(--accent) !important;
+}
+
+.swal2-custom-html {
+  font-family: inherit !important;
+  color: var(--ink-dim) !important;
+}
+
+.swal2-win-line strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.swal2-win-cards {
+  display: flex;
+  justify-content: center;
+  height: 70px;
+  margin-top: 18px;
+}
+
+.swal2-win-cards span {
+  width: 40px;
+  height: 54px;
+  margin: 0 -9px;
+  border-radius: 4px;
+  background: url("/assets/game/K.png") center / cover;
+  box-shadow: 0 4px 10px rgb(var(--shadow) / 0.5);
+  rotate: calc((var(--i) - 3.5) * 7deg);
+  translate: 0 calc((var(--i) - 3.5) * (var(--i) - 3.5) * 1px);
+  animation: winCard 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+.swal2-confirm {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border: none !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+}
+
+.swal2-cancel {
+  background: rgb(255 255 255 / 0.08) !important;
+  color: var(--ink) !important;
+  border: 1px solid rgb(255 255 255 / 0.12) !important;
+  border-radius: 10px !important;
+  font-weight: 500 !important;
+}
+
+.swal2-close:hover {
+  color: var(--ink) !important;
+}
+
+.swal2-game-toast {
+  background: rgb(9 36 24 / 0.92) !important;
+  color: var(--ink) !important;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: 0 10px 30px rgb(var(--shadow) / 0.55) !important;
+  backdrop-filter: blur(10px);
+  font-family: var(--font);
+}
+
+.swal2-game-toast .swal2-html-container {
+  color: var(--ink) !important;
+  font-size: 0.95rem !important;
+}
+
+.swal2-game-toast .swal2-timer-progress-bar {
+  background: var(--accent) !important;
+}
+
+@keyframes hintPulse {
+  50% {
+    filter: brightness(1.15);
+  }
+}
+
+@keyframes winCard {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
+}
+
+@keyframes stockShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-7px);
+  }
+  75% {
+    transform: translateX(7px);
+  }
+}
