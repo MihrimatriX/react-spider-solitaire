@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import styles from "../styles/Header.module.css";
 import { isMuted, setMuted } from "../utils/sound";
 
 /** 24px line icon; children are SVG shapes drawn with the current text colour. */
-const Icon: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+const Icon = ({ children }: { children: ReactNode }) => (
   <svg
     className={styles.icon}
     viewBox="0 0 24 24"
@@ -25,79 +25,42 @@ interface HeaderProps {
   onUndo?: () => void;
   onHint?: () => void;
   canUndo?: boolean;
-  /** When this changes (e.g. new deal), the timer resets — keeps win → Play Again in sync. */
-  sessionKey?: number;
   paused?: boolean;
   onPauseChange?: (paused: boolean) => void;
 }
 
-const Header: React.FC<HeaderProps> = ({
+const formatTime = (s: number): string => {
+  const mm = String(Math.floor((s % 3600) / 60));
+  const ss = String(s % 60).padStart(2, "0");
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${mm.padStart(2, "0")}:${ss}` : `${mm}:${ss}`;
+};
+
+/** Top bar. The parent remounts it for each deal (via `key`), which resets the clock. */
+export default function Header({
   completed,
   moveCount,
   onNewGame,
   onUndo,
   onHint,
   canUndo = false,
-  sessionKey = 0,
-  paused,
+  paused = false,
   onPauseChange,
-}) => {
-  const [timer, setTimer] = useState<number>(0);
-  const [isRunning, setIsRunning] = useState<boolean>(true);
+}: HeaderProps) {
+  const [timer, setTimer] = useState(0);
   const [soundOn, setSoundOn] = useState(() => !isMuted());
+  const isGameCompleted = completed >= 8;
+  const isRunning = !paused && !isGameCompleted;
+  const userPaused = paused && !isGameCompleted;
 
   useEffect(() => {
-    let interval: number;
-    if (isRunning) {
-      interval = setInterval(() => {
-        setTimer((prev) => prev + 1);
-      }, 1000);
-    }
-    return () => clearInterval(interval);
+    if (!isRunning) return;
+    const id = setInterval(() => setTimer((t) => t + 1), 1000);
+    return () => clearInterval(id);
   }, [isRunning]);
-
-  useEffect(() => {
-    if (paused === undefined) return;
-    setIsRunning(!paused && completed < 8);
-  }, [paused, completed]);
-
-  useEffect(() => {
-    if (completed === 8) setIsRunning(false);
-  }, [completed]);
-
-  useEffect(() => {
-    setTimer(0);
-    if (paused === true || completed >= 8) {
-      setIsRunning(false);
-      return;
-    }
-    setIsRunning(true);
-  }, [sessionKey]);
-
-  const formatTime = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-    if (hours > 0) {
-      return `${hours}:${minutes.toString().padStart(2, "0")}:${secs
-        .toString()
-        .padStart(2, "0")}`;
-    }
-    return `${minutes}:${secs.toString().padStart(2, "0")}`;
-  };
 
   const handleNewGame = (): void => {
     setTimer(0);
-    setIsRunning(true);
-    onPauseChange?.(false);
     onNewGame();
-  };
-
-  const togglePause = (): void => {
-    if (completed === 8) return;
-    const willPause = isRunning;
-    setIsRunning(!willPause);
-    onPauseChange?.(willPause);
   };
 
   const toggleSound = (): void => {
@@ -105,8 +68,7 @@ const Header: React.FC<HeaderProps> = ({
     setSoundOn(!soundOn);
   };
 
-  const isGameCompleted = completed === 8;
-  const userPaused = !isRunning && !isGameCompleted;
+  const pauseLabel = isGameCompleted ? "Game finished" : isRunning ? "Pause game" : "Resume game";
 
   return (
     <header className={styles.header}>
@@ -127,7 +89,7 @@ const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           className={styles.btn}
-          onClick={() => onUndo?.()}
+          onClick={onUndo}
           disabled={!canUndo || userPaused}
           aria-label="Undo"
           title="Undo"
@@ -141,7 +103,7 @@ const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           className={styles.btn}
-          onClick={() => onHint?.()}
+          onClick={onHint}
           disabled={userPaused || isGameCompleted}
           aria-label="Hint"
           title="Highlight a suggested move"
@@ -192,10 +154,10 @@ const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           className={`${styles.btn} ${styles.iconBtn}`}
-          onClick={togglePause}
+          onClick={() => onPauseChange?.(!paused)}
           disabled={isGameCompleted}
-          aria-label={isGameCompleted ? "Game finished" : isRunning ? "Pause game" : "Resume game"}
-          title={isGameCompleted ? "Game finished" : isRunning ? "Pause game" : "Resume game"}
+          aria-label={pauseLabel}
+          title={pauseLabel}
         >
           <Icon>
             {isRunning ? (
@@ -208,6 +170,4 @@ const Header: React.FC<HeaderProps> = ({
       </div>
     </header>
   );
-};
-
-export default Header;
+}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   dealStockRow,
   initiateGame,
@@ -12,15 +12,16 @@ import CardHolder from "./CardHolder";
 import styles from "../styles/CardBoard.module.css";
 import Header from "./Header";
 import CardBoardBottom from "./CardBoardBottom";
-import { GameState } from "../types/game";
-import { showInfo, showWonPopup } from "../utils/toaster";
+import WinDialog from "./WinDialog";
+import type { GameState } from "../types/game";
+import { showInfo } from "../utils/toaster";
 import { sfx } from "../utils/sound";
 
 /** Game and its undo history live together so every update is one pure transition. */
 type Store = { game: GameState; history: GameState[] };
 
 const freshStore = (): Store => ({
-  game: { decks: initiateGame().decks, foundation: [], moveCount: 0 },
+  game: { decks: initiateGame(), foundation: [], moveCount: 0 },
   history: [],
 });
 
@@ -64,14 +65,16 @@ const playFlip = (from: FlipFrom): void => {
 const reducedMotion = (): boolean =>
   !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-const CardBoard: React.FC = () => {
+export default function CardBoard() {
   const [{ game, history }, setStore] = useState(freshStore);
-  const [gameKey, setGameKey] = useState<number>(0);
-  const [hint, setHint] = useState<GameHint | null>(null);
+  const [gameKey, setGameKey] = useState(0);
+  // A hint belongs to the position it was computed for; any move makes it stale.
+  const [hintState, setHintState] = useState<{ game: GameState; hint: GameHint; n: number }>();
   const [paused, setPaused] = useState(false);
-  const hintSkipRef = useRef(0);
+  const [showWin, setShowWin] = useState(false);
   const flipFrom = useRef<FlipFrom | null>(null);
   const dealIn = useRef(true);
+  const hint = hintState?.game === game ? hintState.hint : null;
   const completed = game.foundation.length;
   const won = completed >= 8;
 
@@ -80,6 +83,7 @@ const CardBoard: React.FC = () => {
     setStore(freshStore());
     setGameKey((prev) => prev + 1);
     setPaused(false);
+    setShowWin(false);
     sfx.deal();
   };
 
@@ -115,15 +119,10 @@ const CardBoard: React.FC = () => {
     // Let the last run land in the foundation first.
     const t = window.setTimeout(() => {
       sfx.win();
-      showWonPopup(startNewGame, game.moveCount);
+      setShowWin(true);
     }, 1100);
     return () => window.clearTimeout(t);
   }, [won]);
-
-  useEffect(() => {
-    setHint(null);
-    hintSkipRef.current = 0;
-  }, [game]);
 
   // Stop the clock while the tab is in the background.
   useEffect(() => {
@@ -196,10 +195,11 @@ const CardBoard: React.FC = () => {
   };
 
   const handleHint = (): void => {
+    // Pressing Hint again on the same position cycles to the next suggestion.
+    const n = hintState?.game === game ? hintState.n + 1 : 0;
     const hints = listGameHints(game.decks);
-    const h = hints[hintSkipRef.current % hints.length];
-    hintSkipRef.current += 1;
-    setHint(h);
+    const h = hints[n % hints.length];
+    setHintState({ game, hint: h, n });
     showInfo(h.text);
     sfx.hint();
   };
@@ -213,7 +213,6 @@ const CardBoard: React.FC = () => {
         onUndo={handleUndo}
         onHint={handleHint}
         canUndo={history.length > 0}
-        sessionKey={gameKey}
         paused={paused}
         onPauseChange={setPaused}
       />
@@ -249,8 +248,13 @@ const CardBoard: React.FC = () => {
           </button>
         )}
       </main>
+      {showWin && (
+        <WinDialog
+          moves={game.moveCount}
+          onPlayAgain={startNewGame}
+          onClose={() => setShowWin(false)}
+        />
+      )}
     </div>
   );
-};
-
-export default CardBoard;
+}

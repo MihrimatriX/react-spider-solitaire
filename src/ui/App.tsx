@@ -1,10 +1,9 @@
-import React from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router";
 import CardBoard from "./CardBoard";
 import Home from "./Home";
 import Seo from "./Seo";
 
-const App: React.FC = () => {
+export default function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Seo />
@@ -14,6 +13,4 @@ const App: React.FC = () => {
       </Routes>
     </BrowserRouter>
   );
-};
-
-export default App;
+}

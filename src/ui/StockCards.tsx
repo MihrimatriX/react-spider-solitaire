@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import styles from "../styles/StockCards.module.css";
 import { showError } from "../utils/toaster";
 
@@ -13,14 +13,14 @@ interface StockCardsProps {
   highlightDeal?: boolean;
 }
 
-const StockCards: React.FC<StockCardsProps> = ({
+export default function StockCards({
   index,
   size,
   remaining,
   blocked,
   onDeal,
   highlightDeal = false,
-}) => {
+}: StockCardsProps) {
   const [shake, setShake] = useState(false);
 
   if (size === 0) return null;
@@ -61,6 +61,4 @@ const StockCards: React.FC<StockCardsProps> = ({
       }}
     />
   );
-};
-
-export default StockCards;
+}

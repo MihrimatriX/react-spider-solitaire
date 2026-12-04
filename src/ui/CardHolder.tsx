@@ -1,4 +1,3 @@
-import React from "react";
 import Card from "./Card";
 import styles from "../styles/CardHolder.module.css";
 import type { Card as CardType } from "../types/game";
@@ -16,16 +15,14 @@ interface CardHolderProps {
   onAutoMove?: (from: number, start: number) => void;
 }
 
-const CardHolder: React.FC<CardHolderProps> = ({
+export default function CardHolder({
   deck,
   deckIndex,
   hint = null,
   onMove,
   onAutoMove,
-}) => {
-  const validCards = deck.filter((card) => card && card.rank);
-
-  const isEmpty = validCards.length === 0;
+}: CardHolderProps) {
+  const isEmpty = deck.length === 0;
 
   const isHintSource = hint?.from === deckIndex;
   const isHintTarget = hint?.to === deckIndex;
@@ -34,7 +31,7 @@ const CardHolder: React.FC<CardHolderProps> = ({
 
   // Natural fan, squeezed linearly when the column would overflow the board (--stack-max).
   let acc = 0;
-  const offsets = validCards.map((card) => {
+  const offsets = deck.map((card) => {
     const at = acc;
     acc += card.isDown ? DOWN_STEP : UP_STEP;
     return at;
@@ -43,28 +40,27 @@ const CardHolder: React.FC<CardHolderProps> = ({
 
   return (
     <div
-      className={`${styles.cardHolder} cardHolder${isEmpty ? ` ${styles.emptyColumn}` : ""}`}
-      id={deckIndex.toString()}
+      className={`${styles.cardHolder}${isEmpty ? ` ${styles.emptyColumn}` : ""}`}
       data-deck-index={deckIndex.toString()}
       data-empty-column={isEmpty ? "true" : "false"}
       data-hint={hintHolder}
       data-testid="card-holder"
     >
-      {validCards.map((card, index) => {
+      {deck.map((card, index) => {
         let cardHint: "source" | "target" | undefined;
         if (isHintSource && (hint?.kind === "complete" || index >= (hint?.start ?? 0))) {
           cardHint = "source";
-        } else if (isHintTarget && index === validCards.length - 1) {
+        } else if (isHintTarget && index === deck.length - 1) {
           cardHint = "target";
         }
         const at = offsets[index];
         return (
           <Card
             data={card}
-            key={card.id ?? `${card.rank}-${index}`}
+            key={card.id}
             index={index}
             deckIndex={deckIndex}
-            column={validCards}
+            column={deck}
             top={`min(var(--card-h) * var(--fan) * ${at}, var(--stack-max) * ${at / last})`}
             hint={cardHint}
             onMove={onMove}
@@ -74,6 +70,4 @@ const CardHolder: React.FC<CardHolderProps> = ({
       })}
     </div>
   );
-};
-
-export default CardHolder;
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 import { getRank, isValidDescendingRun } from "../utils/game";
 import { sfx } from "../utils/sound";
 import type { Card as CardType } from "../types/game";
@@ -104,7 +104,7 @@ const clearDragStyles = (cards: HTMLElement[], animate: boolean): void => {
   }, SNAP_MS + 20);
 };
 
-const Card: React.FC<CardProps> = ({
+export default function Card({
   data,
   index,
   column,
@@ -113,28 +113,26 @@ const Card: React.FC<CardProps> = ({
   hint,
   onMove,
   onAutoMove,
-}) => {
+}: CardProps) {
   const dragRef = useRef<DragSession | null>(null);
   const elRef = useRef<HTMLDivElement>(null);
-  const wasDown = useRef(data?.isDown);
+  const wasDown = useRef(data.isDown);
 
   // Turn-over animation when a face-down card is exposed. A passive effect, so it starts
   // after CardBoard has measured positions for its slide (FLIP) animation.
   useEffect(() => {
-    if (wasDown.current && data && !data.isDown) {
+    if (wasDown.current && !data.isDown) {
       elRef.current?.animate?.(
         [{ transform: "perspective(600px) rotateY(-90deg)" }, { transform: "none" }],
         { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
       );
     }
-    wasDown.current = data?.isDown;
-  }, [data?.isDown]);
-
-  if (!data || !data.rank) return null;
+    wasDown.current = data.isDown;
+  }, [data.isDown]);
 
   const canDrag = !data.isDown && isValidDescendingRun(column, index);
 
-  const pointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
+  const pointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     if (!canDrag || event.button !== 0) return;
     event.preventDefault();
     flushSnap();
@@ -167,7 +165,7 @@ const Card: React.FC<CardProps> = ({
     };
   };
 
-  const pointerMove = (event: React.PointerEvent<HTMLDivElement>): void => {
+  const pointerMove = (event: PointerEvent<HTMLDivElement>): void => {
     const session = dragRef.current;
     if (!session || event.pointerId !== session.pointerId) return;
     const dx = event.clientX - session.startX;
@@ -180,7 +178,7 @@ const Card: React.FC<CardProps> = ({
   };
 
   const endDrag = (
-    event: React.PointerEvent<HTMLDivElement>,
+    event: PointerEvent<HTMLDivElement>,
     cancelled: boolean,
   ): void => {
     const session = dragRef.current;
@@ -235,6 +233,4 @@ const Card: React.FC<CardProps> = ({
       }}
     />
   );
-};
-
-export default Card;
+}
