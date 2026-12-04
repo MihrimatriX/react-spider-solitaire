@@ -1,4 +1,3 @@
-import React from "react";
 import styles from "../styles/CardBoardBottom.module.css";
 import cardStyles from "../styles/Card.module.css";
 import StockCards from "./StockCards";
@@ -14,13 +13,13 @@ interface CardBoardBottomProps {
   highlightDeal?: boolean;
 }
 
-const CardBoardBottom: React.FC<CardBoardBottomProps> = ({
+export default function CardBoardBottom({
   stockDecks,
   foundation = [],
   blocked,
   onDeal,
   highlightDeal = false,
-}) => {
+}: CardBoardBottomProps) {
   const filled = stockDecks.map((d) => d.length > 0);
   const remaining = filled.filter(Boolean).length;
   // Later piles render on top, so the visible pile is the last non-empty one.
@@ -64,6 +63,4 @@ const CardBoardBottom: React.FC<CardBoardBottomProps> = ({
       </div>
     </div>
   );
-};
-
-export default CardBoardBottom;
+}

@@ -1,7 +1,8 @@
 // @ts-nocheck — Node builtins; this file is not in the app tsconfig.
 import fs from "node:fs";
 import path from "node:path";
-import { defineConfig, loadEnv, type Plugin } from "vite";
+import { loadEnv, type Plugin } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 function seoFiles(siteUrl: string): Plugin {
@@ -79,8 +80,14 @@ export default defineConfig(({ mode }) => {
       open: true,
     },
     build: {
-      outDir: "dist",
       sourcemap: true,
+    },
+    test: {
+      globals: true,
+      environment: "jsdom",
+      setupFiles: ["./tests/setup.ts"],
+      css: true,
+      coverage: { include: ["src/**"] },
     },
   };
 });

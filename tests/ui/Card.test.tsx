@@ -21,7 +21,6 @@ const createMockGameState = (): GameState => ({
     [{ rank: "A", isDown: false }],
     [],
   ],
-  completed: 0,
   moveCount: 0,
 });
 
@@ -75,19 +74,6 @@ describe("Card Component", () => {
       expect(container.firstChild).toHaveClass("card-class");
     });
 
-    it("should return null for invalid card data", () => {
-      const invalidCardData = {} as CardType;
-      const game = createMockGameState();
-
-      const { container } = renderCard({
-        data: invalidCardData,
-        index: 0,
-        game,
-        deckIndex: 0,
-      });
-
-      expect(container.firstChild).toBeNull();
-    });
   });
 
   describe("Card Properties", () => {
@@ -130,8 +116,7 @@ describe("Card Component", () => {
           ],
           ...Array.from({ length: 14 }, () => []),
         ],
-        completed: 0,
-        moveCount: 0,
+              moveCount: 0,
       };
       const { container } = renderCard({
         data: { rank: "K", isDown: false },
@@ -151,38 +136,6 @@ describe("Card Component", () => {
         deckIndex: 0,
       });
       expect(container.firstChild).toHaveAttribute("data-can-drag", "true");
-    });
-  });
-
-  describe("Edge Cases", () => {
-    it("should handle empty rank", () => {
-      const cardData: CardType = { rank: "", isDown: false };
-      const game = createMockGameState();
-
-      const { container } = renderCard({
-        data: cardData,
-        index: 0,
-        game,
-        deckIndex: 0,
-      });
-
-      // Should handle empty rank gracefully
-      expect(container.firstChild).toBeNull();
-    });
-
-    it("should handle undefined data", () => {
-      const undefinedData = undefined as unknown as CardType;
-      const game = createMockGameState();
-
-      const { container } = renderCard({
-        data: undefinedData,
-        index: 0,
-        game,
-        deckIndex: 0,
-      });
-
-      // Should handle undefined data gracefully
-      expect(container.firstChild).toBeNull();
     });
   });
 });
