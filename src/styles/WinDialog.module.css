@@ -1,0 +1,104 @@
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 32px 24px 24px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 20px;
+  background: #0f3b28;
+  color: var(--ink-dim);
+  box-shadow: 0 24px 60px rgb(var(--shadow) / 0.6);
+  font-family: var(--font);
+  text-align: center;
+}
+
+.dialog::backdrop {
+  background: rgb(3 22 13 / 0.55);
+}
+
+.close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  border: none;
+  background: none;
+  color: var(--ink-dim);
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--ink);
+}
+
+.title {
+  margin: 0 0 12px;
+  font-size: 2.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+}
+
+.text {
+  margin: 0;
+}
+
+.text strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cards {
+  display: flex;
+  justify-content: center;
+  height: 70px;
+  margin-top: 18px;
+}
+
+.cards span {
+  width: 40px;
+  height: 54px;
+  margin: 0 -9px;
+  border-radius: 4px;
+  background: url("/assets/game/K.png") center / cover;
+  box-shadow: 0 4px 10px rgb(var(--shadow) / 0.5);
+  rotate: calc((var(--i) - 3.5) * 7deg);
+  translate: 0 calc((var(--i) - 3.5) * (var(--i) - 3.5) * 1px);
+  animation: winCard 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.actions button {
+  padding: 10px 20px;
+  border-radius: 10px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.primary {
+  border: none;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.secondary {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.08);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+@keyframes winCard {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
+}

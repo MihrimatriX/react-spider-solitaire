@@ -1,18 +1,14 @@
-import React, { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { useLocation } from "react-router";
 import { seoForPath } from "../seo";
 
-const Seo: React.FC = () => {
-  const { pathname } = useLocation();
-  const { title, description } = seoForPath(pathname);
+export default function Seo() {
+  const { title, description } = seoForPath(useLocation().pathname);
 
   useEffect(() => {
     document.title = title;
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute("content", description);
+    document.querySelector('meta[name="description"]')?.setAttribute("content", description);
   }, [title, description]);
 
   return null;
-};
-
-export default Seo;
+}

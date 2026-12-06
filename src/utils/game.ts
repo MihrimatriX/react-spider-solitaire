@@ -1,4 +1,4 @@
-import type { Card, GameInit, CardRank } from "../types/game";
+import type { Card, CardRank } from "../types/game";
 
 const RANKS: CardRank[] = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 
@@ -11,7 +11,7 @@ const shuffle = <T>(a: T[]): T[] => {
   return a;
 };
 
-export const initiateGame = (): GameInit => {
+export const initiateGame = (): Card[][] => {
   // Eight copies of each rank (single-suit Spider).
   const cards = shuffle(
     Array.from({ length: 104 }, (_, id): Card => ({ id, rank: RANKS[id % 13], isDown: true })),
@@ -27,31 +27,10 @@ export const initiateGame = (): GameInit => {
     decks[i][decks[i].length - 1].isDown = false;
   }
 
-  return { decks, cards };
+  return decks;
 };
 
-export const getRank = (rank: string): number => {
-  if (rank === "K" || rank === "Q" || rank === "J" || rank === "A") {
-    switch (rank) {
-      case "K":
-        return 13;
-      case "Q":
-        return 12;
-      case "J":
-        return 11;
-      case "A":
-        return 1;
-      default:
-        return 0;
-    }
-  } else {
-    return parseInt(rank);
-  }
-};
-
-export const isSameSuit = (_card1: Card, _card2: Card): boolean => {
-  return true;
-};
+export const getRank = (rank: string): number => RANKS.indexOf(rank as CardRank) + 1;
 
 export const isValidMove = (
   selectedCard: Card,
@@ -65,45 +44,15 @@ export const isValidMove = (
   return selectedRank === targetRank - 1;
 };
 
-/** Completed K→A run in tableau; startIndex is the index within the full column array. */
+/** A K→A run at the bottom of a column; startIndex is its index within the column. */
 export type CompletedSetResult = { startIndex: number; cards: Card[] };
 
+/** Runs are cleared the moment they form (see `settle`), so one can only be a column's bottom 13 cards. */
 export const checkCompletedSet = (deck: Card[]): CompletedSetResult | null => {
-  const faceUpCards = deck.filter((card) => !card.isDown);
-  if (faceUpCards.length < 13) return null;
-
-  const deckIndexOfNthFaceUp = (n: number): number => {
-    let seen = 0;
-    for (let d = 0; d < deck.length; d++) {
-      if (!deck[d].isDown) {
-        if (seen === n) return d;
-        seen++;
-      }
-    }
-    return -1;
-  };
-
-  for (let i = faceUpCards.length - 13; i >= 0; i--) {
-    const potentialSet = faceUpCards.slice(i, i + 13);
-    if (getRank(potentialSet[0].rank) === 13) {
-      let isValidSet = true;
-      for (let j = 0; j < 12; j++) {
-        const currentRank = getRank(potentialSet[j].rank);
-        const nextRank = getRank(potentialSet[j + 1].rank);
-        if (currentRank !== nextRank + 1) {
-          isValidSet = false;
-          break;
-        }
-      }
-      if (isValidSet) {
-        const startIndex = deckIndexOfNthFaceUp(i);
-        if (startIndex >= 0) {
-          return { startIndex, cards: potentialSet };
-        }
-      }
-    }
-  }
-  return null;
+  const startIndex = deck.length - 13;
+  if (startIndex < 0 || getRank(deck[startIndex].rank) !== 13) return null;
+  if (!isValidDescendingRun(deck, startIndex)) return null;
+  return { startIndex, cards: deck.slice(startIndex) };
 };
 
 /** True if from `start` through the bottom of the column is face-up and strictly descending (single-suit Spider). */
@@ -129,13 +78,9 @@ export const flipNewlyExposedCards = (decks: Card[][]): void => {
 /** Removes every K→A run from the tableau (mutates `decks`) and returns the removed runs. */
 export const removeCompletedSetsFromTableau = (decks: Card[][]): Card[][] => {
   const runs: Card[][] = [];
-  for (let i = 0; i < 10; i++) {
-    const deck = decks[i];
-    let result = checkCompletedSet(deck);
-    while (result) {
-      runs.push(deck.splice(result.startIndex, 13));
-      result = checkCompletedSet(deck);
-    }
+  for (const deck of decks.slice(0, 10)) {
+    const result = checkCompletedSet(deck);
+    if (result) runs.push(deck.splice(result.startIndex));
   }
   return runs;
 };
@@ -257,11 +202,6 @@ const describeMove = (
   return `Move ${src[start].rank}${extras} onto ${onto} (column ${from + 1} → column ${to + 1}).${why}`;
 };
 
-const STUCK: GameHint = {
-  kind: "stuck",
-  text: "No obvious move — try Undo or a different stack, or start a New Game.",
-};
-
 /** Ranked suggestions; first click = best, later clicks cycle alternatives. */
 export const listGameHints = (decks: Card[][]): GameHint[] => {
   for (let c = 0; c < 10; c++) {
@@ -303,14 +243,7 @@ export const listGameHints = (decks: Card[][]): GameHint[] => {
   }
 
   if (moves.length) {
-    moves.sort((a, b) => b.score - a.score);
-    return moves.map((m) => ({
-      kind: m.kind,
-      text: m.text,
-      from: m.from,
-      to: m.to,
-      start: m.start,
-    }));
+    return moves.sort((a, b) => b.score - a.score).map(({ score: _, ...hint }) => hint);
   }
 
   if (isDealBlocked(decks)) {
@@ -335,10 +268,5 @@ export const listGameHints = (decks: Card[][]): GameHint[] => {
     ];
   }
 
-  return [STUCK];
-};
-
-export const findGameHint = (decks: Card[][], skip = 0): GameHint => {
-  const hints = listGameHints(decks);
-  return hints[skip % hints.length] ?? STUCK;
+  return [{ kind: "stuck", text: "No obvious move — try Undo or a different stack, or start a New Game." }];
 };

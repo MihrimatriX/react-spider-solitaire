@@ -25,7 +25,7 @@ The top bar has New game, Undo, Hint, a sound toggle and Pause, plus counters fo
 
 ## Running it locally
 
-You need Node.js 20.19+ or 22.12+ (Vite 7's minimum).
+You need Node.js 22.22 or newer (the minimum for React Router 8 and jsdom 31).
 
 ```bash
 git clone https://github.com/MihrimatriX/react-spider-solitaire.git
@@ -40,7 +40,8 @@ The dev server opens at http://localhost:3000.
 | --- | --- |
 | `npm run dev` | Dev server with hot reload |
 | `npm run build` | Production build into `dist/` |
-| `npx tsc --noEmit` | Type check |
+| `npm run preview` | Serve the production build locally |
+| `npm run typecheck` | Type check (TypeScript 7) |
 | `npm test` | Vitest in watch mode |
 | `npx vitest run` | Run the tests once |
 | `npm run test:coverage` | Tests with a coverage report |
@@ -70,13 +71,13 @@ Leave `VITE_SITE_URL` empty if you don't need absolute URLs for SEO; the app the
 
 ```text
 src/
-  index.tsx              entry point, mounts <App />
+  index.tsx              entry point, mounts <App /> in StrictMode
   seo.ts                 page titles and descriptions per route
   types/game.ts          Card and GameState types
   utils/
     game.ts              rules: deal, move validation, completed runs, stock, hints
     sound.ts             Web Audio sound effects and the mute setting
-    toaster.ts           SweetAlert2 toasts and the win dialog
+    toaster.ts           small DOM toasts for hints and errors
   ui/
     App.tsx              router: "/" is the home page, "/game" is the board
     Home.tsx             landing page with the rules
@@ -86,17 +87,18 @@ src/
     Card.tsx             a single card; pointer dragging and tap-to-move
     CardBoardBottom.tsx  stock piles and the foundation
     StockCards.tsx       a stock pile you click to deal
+    WinDialog.tsx        native <dialog> shown when all eight runs are done
     Seo.tsx              updates the title and description on route change
   styles/                CSS Modules, one per component
-public/assets/           card images and backgrounds
+public/assets/game/      card images
 tests/
   utils/game.test.ts     rules
-  ui/                    Card, Header and Seo components
-  test/                  integration tests and test setup
+  ui/                    CardBoard, Card, Header and Seo components
+  setup.ts               jest-dom matchers for Vitest
 ```
 
 Game state lives in `CardBoard.tsx` as `{ game, history }`. Every move calls a pure function from `utils/game.ts` (`moveStack`, `dealStockRow`), which returns new columns and any runs it cleared. The board pushes the previous state onto `history`, and that is all Undo needs. Before each update, the board records where every card sits on screen. After the update it animates each card from its old position to its new one (the FLIP technique), so the rules never have to know about animation.
 
 ## Built with
 
-React 18, TypeScript, Vite, React Router, CSS Modules, SweetAlert2, and Vitest with React Testing Library.
+React 19, TypeScript 7, Vite 8, React Router 8, CSS Modules, and Vitest 5 with React Testing Library. There are no other runtime dependencies.

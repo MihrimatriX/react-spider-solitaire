@@ -1,6 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { useState, type ComponentProps } from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react";
-import Header from "../../src/ui/Header";
+import HeaderView from "../../src/ui/Header";
+
+/** Header with its pause state owned by a parent, as CardBoard does. */
+function Header(props: ComponentProps<typeof HeaderView>) {
+  const [paused, setPaused] = useState(props.paused ?? false);
+  return <HeaderView {...props} paused={paused} onPauseChange={setPaused} />;
+}
 
 // Mock the CSS module
 vi.mock("../../src/styles/Header.module.css", () => ({
@@ -205,32 +212,6 @@ describe("Header Component", () => {
       expect(screen.getByText("0:04")).toBeInTheDocument();
     });
 
-    it("should reset timer when sessionKey changes", () => {
-      const { rerender } = render(
-        <Header
-          completed={0}
-          moveCount={0}
-          onNewGame={mockOnNewGame}
-          sessionKey={1}
-        />,
-      );
-
-      act(() => {
-        vi.advanceTimersByTime(8000);
-      });
-      expect(screen.getByText("0:08")).toBeInTheDocument();
-
-      rerender(
-        <Header
-          completed={0}
-          moveCount={0}
-          onNewGame={mockOnNewGame}
-          sessionKey={2}
-        />,
-      );
-
-      expect(screen.getByText("0:00")).toBeInTheDocument();
-    });
   });
 
   describe("Button Interactions", () => {
