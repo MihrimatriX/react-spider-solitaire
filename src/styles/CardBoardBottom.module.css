@@ -26,3 +26,56 @@
   width: var(--card-w);
   height: var(--card-h);
 }
+
+/* A run was just completed: the pile glows once its cards have landed, and the points float up. */
+.pile[data-celebrate="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--card-r);
+  animation: pileGlow 0.9s ease-out 0.75s backwards;
+}
+
+.pile[data-celebrate="true"]::after {
+  content: "+100";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% 0;
+  color: var(--accent);
+  font: 700 1.3rem/1 var(--font);
+  text-shadow: 0 2px 8px rgb(var(--shadow) / 0.8);
+  opacity: 0;
+  pointer-events: none;
+  animation: pointsRise 1.3s ease-out 0.75s;
+}
+
+@keyframes pileGlow {
+  from {
+    box-shadow: 0 0 0 0 rgb(232 194 106 / 0.95);
+  }
+  to {
+    box-shadow: 0 0 0 calc(var(--card-w) * 0.6) rgb(232 194 106 / 0);
+  }
+}
+
+@keyframes pointsRise {
+  0% {
+    opacity: 0;
+    translate: -50% 12px;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: -50% -34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pile[data-celebrate="true"]::before,
+  .pile[data-celebrate="true"]::after {
+    animation: none;
+  }
+}

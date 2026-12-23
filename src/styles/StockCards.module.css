@@ -4,8 +4,6 @@
   top: var(--gap);
   position: absolute;
   border-radius: var(--card-r);
-  background-size: cover;
-  background-image: url("/assets/game/cardBack.png");
   box-shadow:
     0 1px 1px rgb(var(--shadow) / 0.4),
     2px 3px 8px rgb(var(--shadow) / 0.35);

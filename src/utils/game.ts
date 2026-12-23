@@ -1,6 +1,9 @@
-import type { Card, CardRank } from "../types/game";
+import { cardShort, t } from "../i18n";
+import type { Card, CardRank, GameState, Suit, SuitCount } from "../types/game";
 
 const RANKS: CardRank[] = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+/** In the order they join the game: one suit is clubs, two add hearts. */
+const SUITS: Suit[] = ["C", "H", "S", "D"];
 
 /** In-place Fisher–Yates. */
 const shuffle = <T>(a: T[]): T[] => {
@@ -11,11 +14,16 @@ const shuffle = <T>(a: T[]): T[] => {
   return a;
 };
 
-export const initiateGame = (): Card[][] => {
-  // Eight copies of each rank (single-suit Spider).
-  const cards = shuffle(
-    Array.from({ length: 104 }, (_, id): Card => ({ id, rank: RANKS[id % 13], isDown: true })),
-  );
+/** Rank and suit follow from the id: 0-103 is eight copies of A-K, spread over the suits in play. */
+export const makeCard = (id: number, isDown: boolean, suits: SuitCount = 1): Card => ({
+  id,
+  suit: SUITS[Math.floor(id / 13) % suits],
+  rank: RANKS[id % 13],
+  isDown,
+});
+
+export const initiateGame = (suits: SuitCount = 1): Card[][] => {
+  const cards = shuffle(Array.from({ length: 104 }, (_, id) => makeCard(id, true, suits)));
 
   // Columns 0-3 get 6 cards, 4-9 get 5, then five stock piles of 10.
   const decks: Card[][] = [];
@@ -32,6 +40,18 @@ export const initiateGame = (): Card[][] => {
 
 export const getRank = (rank: string): number => RANKS.indexOf(rank as CardRank) + 1;
 
+/** Classic Spider scoring: 500 to start, one off per move, 100 for each cleared run. */
+export const scoreOf = ({ moveCount, foundation }: Pick<GameState, "moveCount" | "foundation">): number =>
+  500 - moveCount + 100 * foundation.length;
+
+/** How `below` sits on `above`: 2 = next in the same suit (they move together), 1 = next in another suit, 0 = neither. */
+const joint = (above: Card | undefined, below: Card): 0 | 1 | 2 => {
+  if (!above || above.isDown || below.isDown) return 0;
+  if (getRank(above.rank) !== getRank(below.rank) + 1) return 0;
+  return above.suit === below.suit ? 2 : 1;
+};
+
+/** Suits don't matter for where a card may go, only for what moves together. */
 export const isValidMove = (
   selectedCard: Card,
   targetCard: Card | null,
@@ -55,13 +75,12 @@ export const checkCompletedSet = (deck: Card[]): CompletedSetResult | null => {
   return { startIndex, cards: deck.slice(startIndex) };
 };
 
-/** True if from `start` through the bottom of the column is face-up and strictly descending (single-suit Spider). */
+/** True if from `start` through the bottom of the column is face-up, strictly descending and all one suit. */
 export const isValidDescendingRun = (deck: Card[], start: number): boolean => {
   if (start < 0 || start >= deck.length) return false;
   if (deck[start].isDown) return false;
-  for (let i = start; i < deck.length - 1; i++) {
-    if (deck[i + 1].isDown) return false;
-    if (getRank(deck[i].rank) !== getRank(deck[i + 1].rank) + 1) return false;
+  for (let i = start + 1; i < deck.length; i++) {
+    if (joint(deck[i - 1], deck[i]) !== 2) return false;
   }
   return true;
 };
@@ -159,11 +178,7 @@ export type GameHint = {
 const runLengthFromBottom = (col: Card[]): number => {
   if (!col.length || col[col.length - 1].isDown) return 0;
   let n = 1;
-  for (let i = col.length - 2; i >= 0; i--) {
-    if (col[i].isDown) break;
-    if (getRank(col[i].rank) !== getRank(col[i + 1].rank) + 1) break;
-    n++;
-  }
+  while (joint(col[col.length - n - 1], col[col.length - n]) === 2) n++;
   return n;
 };
 
@@ -173,15 +188,15 @@ const scoreMove = (src: Card[], start: number, dst: Card[]): number => {
   let score = 0;
   if (start > 0 && src[start - 1].isDown) score += 100;
   if (start === 0) score += 35;
-  const breaksRun =
-    start > 0 &&
-    !src[start - 1].isDown &&
-    getRank(src[start - 1].rank) === getRank(mover.rank) + 1;
-  if (breaksRun) score -= 80;
+  const before = joint(src[start - 1], mover);
+  const after = joint(dst[dst.length - 1], mover);
+  if (before === 2) score -= 80;
+  if (before === 1 && after < 2) score -= 20;
   if (dst.length === 0) {
     score += getRank(mover.rank) === 13 ? 25 : 8;
   } else {
     score += 10 + Math.min(runLengthFromBottom(dst), 6);
+    if (after === 1) score -= 12;
   }
   return score + Math.min(moving, 8);
 };
@@ -193,80 +208,125 @@ const describeMove = (
   dst: Card[],
   to: number,
 ): string => {
-  const extra = src.length - start - 1;
-  const onto = dst.length === 0 ? "an empty space" : dst[dst.length - 1].rank;
-  const extras = extra > 0 ? ` and ${extra} more` : "";
-  let why = "";
-  if (start > 0 && src[start - 1].isDown) why = " Turns a hidden card up.";
-  else if (start === 0) why = " Clears the column.";
-  return `Move ${src[start].rank}${extras} onto ${onto} (column ${from + 1} → column ${to + 1}).${why}`;
+  const more = src.length - start - 1;
+  const move = t(more > 0 ? "hint.moveMore" : "hint.move", {
+    card: cardShort(src[start]),
+    more,
+    onto: dst.length ? cardShort(dst[dst.length - 1]) : t("hint.emptySpace"),
+    from: from + 1,
+    to: to + 1,
+  });
+  if (start === 0) return `${move} ${t("hint.clears")}`;
+  return src[start - 1].isDown ? `${move} ${t("hint.reveals")}` : move;
 };
 
-/** Ranked suggestions; first click = best, later clicks cycle alternatives. */
-export const listGameHints = (decks: Card[][]): GameHint[] => {
+type Move = { from: number; start: number; to: number };
+
+/** Every legal tableau move, best first. */
+const listMoves = (decks: Card[][]): Move[] => {
+  const moves: (Move & { score: number })[] = [];
+  for (let from = 0; from < 10; from++) {
+    const src = decks[from] ?? [];
+    for (let start = 0; start < src.length; start++) {
+      if (!isValidDescendingRun(src, start)) continue;
+      for (let to = 0; to < 10; to++) {
+        if (from === to) continue;
+        const dst = decks[to] ?? [];
+        if (!isValidMove(src[start], dst[dst.length - 1] ?? null)) continue;
+        // Relocating a whole column onto another empty column changes nothing.
+        if (start === 0 && dst.length === 0) continue;
+        moves.push({ from, start, to, score: scoreMove(src, start, dst) });
+      }
+    }
+  }
+  return moves.sort((a, b) => b.score - a.score);
+};
+
+/** Columns the run starting at `start` in column `from` may move to, best first. */
+export const legalTargets = (decks: Card[][], from: number, start: number): number[] =>
+  listMoves(decks)
+    .filter((m) => m.from === from && m.start === start)
+    .map((m) => m.to);
+
+export const bestTarget = (decks: Card[][], from: number, start: number): number | undefined =>
+  legalTargets(decks, from, start)[0];
+
+/** False for steps sideways: the moved cards end up sitting no better than they did. */
+const makesProgress = (decks: Card[][], { from, start, to }: Move): boolean => {
+  const src = decks[from];
+  const dst = decks[to] ?? [];
+  const before = joint(src[start - 1], src[start]);
+  const after = joint(dst[dst.length - 1], src[start]);
+  // Splitting a run only helps if the moved part joins a longer one.
+  if (before === 2) {
+    return after === 2 && runLengthFromBottom(dst) > runLengthFromBottom(src.slice(0, start));
+  }
+  return before === 0 || after === 2;
+};
+
+const positionKey = (decks: Card[][]): string =>
+  decks.map((col) => col.map((c) => (c.isDown ? `-${c.id}` : c.id)).join()).join("|");
+
+/**
+ * Ranked suggestions; first click = best, later clicks cycle alternatives.
+ * Moves that lead back to a position in `past` are left out, so following hints never goes in circles.
+ */
+export const listGameHints = (decks: Card[][], past: Card[][][] = []): GameHint[] => {
   for (let c = 0; c < 10; c++) {
     if (checkCompletedSet(decks[c] ?? [])) {
       return [
         {
           kind: "complete",
-          text: `Column ${c + 1} has a full King-to-Ace run — it clears after your next move.`,
+          text: t("hint.complete", { n: c + 1 }),
           from: c,
         },
       ];
     }
   }
 
-  const moves: (GameHint & { score: number })[] = [];
-  for (let from = 0; from < 10; from++) {
-    const src = decks[from] ?? [];
-    for (let start = 0; start < src.length; start++) {
-      if (src[start].isDown) continue;
-      if (!isValidDescendingRun(src, start)) continue;
-      for (let to = 0; to < 10; to++) {
-        if (from === to) continue;
-        const dst = decks[to] ?? [];
-        const targetTop = dst.length === 0 ? null : dst[dst.length - 1];
-        if (targetTop?.isDown) continue;
-        if (!isValidMove(src[start], targetTop)) continue;
-        // Relocating a whole column onto another empty column changes nothing.
-        if (start === 0 && dst.length === 0) continue;
-        moves.push({
-          kind: "move",
-          from,
-          to,
-          start,
-          score: scoreMove(src, start, dst),
-          text: describeMove(src, start, from, dst, to),
-        });
-      }
-    }
+  const stockLeft = decks.slice(10, 15).some((d) => (d?.length ?? 0) > 0);
+  const seen = new Set(past.map(positionKey));
+  const fresh = listMoves(decks).filter((m) => {
+    const result = moveStack(decks, m.from, m.start, m.to);
+    return !!result && !seen.has(positionKey(result.decks));
+  });
+  let moves = fresh.filter((m) => makesProgress(decks, m));
+  if (!moves.length && !stockLeft) {
+    // Nothing to deal: shifting a card off another suit may still open something up.
+    moves = fresh.filter((m) => joint(decks[m.from][m.start - 1], decks[m.from][m.start]) === 1);
   }
 
   if (moves.length) {
-    return moves.sort((a, b) => b.score - a.score).map(({ score: _, ...hint }) => hint);
+    return moves.map(({ from, start, to }) => ({
+      kind: "move",
+      from,
+      to,
+      start,
+      text: describeMove(decks[from], start, from, decks[to] ?? [], to),
+    }));
   }
 
-  if (isDealBlocked(decks)) {
+  if (stockLeft && isDealBlocked(decks)) {
     const emptyAt = decks.findIndex(
       (col, i) => i < 10 && (col?.length ?? 0) === 0,
     );
     return [
       {
         kind: "empty",
-        text: "Fill empty columns before you can deal from the stock.",
+        text: t("hint.fill"),
         to: emptyAt >= 0 ? emptyAt : undefined,
       },
     ];
   }
 
-  if (decks.slice(10, 15).some((d) => (d?.length ?? 0) > 0)) {
+  if (stockLeft) {
     return [
       {
         kind: "deal",
-        text: "No tableau move — deal a row from the stock.",
+        text: t("hint.deal"),
       },
     ];
   }
 
-  return [{ kind: "stuck", text: "No obvious move — try Undo or a different stack, or start a New Game." }];
+  return [{ kind: "stuck", text: t("hint.stuck") }];
 };

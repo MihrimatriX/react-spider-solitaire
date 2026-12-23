@@ -7,7 +7,7 @@
     calc(14px + env(safe-area-inset-right, 0px)) 8px
     calc(14px + env(safe-area-inset-left, 0px));
   color: var(--ink);
-  background: rgb(4 26 16 / 0.45);
+  background: rgb(var(--shadow) / 0.45);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid rgb(255 255 255 / 0.07);
@@ -63,12 +63,6 @@
   cursor: not-allowed;
 }
 
-.icon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
 .iconBtn {
   width: 38px;
   padding: 0;
@@ -115,7 +109,7 @@
 }
 
 /* Tablets and phones: icons only. */
-@media (max-width: 720px) {
+@media (max-width: 860px) {
   .header {
     padding-left: calc(10px + env(safe-area-inset-left, 0px));
     padding-right: calc(10px + env(safe-area-inset-right, 0px));
@@ -145,8 +139,8 @@
   }
 }
 
-/* Narrow phones: stats drop to their own row. */
-@media (max-width: 400px) {
+/* Phones: stats drop to their own row. */
+@media (max-width: 600px) and (min-height: 501px) {
   .header {
     flex-wrap: wrap;
     row-gap: 4px;
@@ -155,8 +149,8 @@
   .stats {
     order: 3;
     flex-basis: 100%;
-    justify-content: center;
-    gap: 28px;
+    justify-content: space-evenly;
+    gap: 8px;
   }
 
   .statItem {

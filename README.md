@@ -1,6 +1,6 @@
 # Spider Solitaire
 
-A one-suit Spider Solitaire you play in the browser. It is written in React and TypeScript, built with Vite, and has no backend: the whole game runs on the client, so it can be hosted as static files on GitHub Pages.
+Spider Solitaire with one, two or four suits, played in the browser, online or offline, in English or Turkish. It is written in React and TypeScript, built with Vite, and has no backend: the whole game runs on the client, so it can be hosted as static files on GitHub Pages.
 
 Play it here: **https://mihrimatrix.github.io/react-spider-solitaire/**
 
@@ -12,16 +12,30 @@ The project is a small, complete card game you can open in a browser tab and pla
 
 ## How to play
 
-The game uses two decks of a single suit, 104 cards in total. At the start, ten columns are dealt face down with the top card turned up (the first four columns get six cards, the rest get five). The remaining 50 cards wait in five stock piles of ten.
+The game uses 104 cards. You pick the difficulty: one suit (easy), two suits (medium) or four suits (hard). At the start, ten columns are dealt face down with the top card turned up (the first four columns get six cards, the rest get five). The remaining 50 cards wait in five stock piles of ten.
 
 1. Build descending runs in the columns, King down to Ace.
-2. You can move a face-up stack only if it is one unbroken descending run.
-3. Drag a stack onto a card one rank higher, or tap it and the game sends it to the best spot it can find.
+2. A card can go on any card one rank higher, whatever its suit. A stack moves together only if it is one unbroken descending run of a single suit.
+3. Drag a stack (the columns that take it light up), or tap it and the game sends it to the best spot it can find.
 4. Any run can go into an empty column.
 5. Clicking the stock deals one face-up card onto each column. You can't deal while a column is empty, unless fewer than ten cards are left on the table and the gaps could never be filled.
-6. A finished King-to-Ace run leaves the table on its own and goes to the foundation. Clear eight runs to win.
+6. A finished King-to-Ace run of one suit leaves the table on its own and goes to the foundation. Clear eight runs to win.
 
-The top bar has New game, Undo, Hint, a sound toggle and Pause, plus counters for completed sets, moves and time. Hint highlights a suggested move; pressing it again shows the next suggestion. Undo goes back one move at a time all the way to the deal. The clock stops when you pause or switch to another tab, and the sound setting is remembered in `localStorage`. With "reduce motion" turned on in the OS, cards skip their animations.
+The top bar has Home, New game, Undo, Hint, Settings, a sound toggle and Pause, plus counters for completed sets, score, moves and time. The score starts at 500, drops by one per move and gains 100 per finished run. Hint highlights a suggested move; pressing it again shows the next suggestion. It leaves out moves that would only take you in circles. Undo goes back one move at a time all the way to the deal. The clock stops when you pause, open a dialog or switch to another tab. New game lets you change the difficulty or restart the same deal, and warns you if a game is in progress; giving one up counts as a loss. With "reduce motion" turned on in the OS, cards skip their animations.
+
+Settings has four table colours, four card backs, a four-colour deck (blue diamonds, green clubs) and the language, which follows the browser until you choose one.
+
+The game, its undo history, the clock, your settings and your records per difficulty are kept in `localStorage`, so you can refresh or close the tab and pick up where you left off. After the first visit the game also works without a connection and can be installed as an app.
+
+### Keyboard
+
+| Key | What it does |
+| --- | --- |
+| Arrow keys | Move between cards and columns |
+| Enter | Send the focused card to its best spot |
+| Space | Pick up the focused stack, then drop it on another column; Esc puts it back |
+| U or Ctrl+Z, H, D | Undo, hint, deal a row |
+| N, P | New game, pause |
 
 ## Running it locally
 
@@ -42,6 +56,7 @@ The dev server opens at http://localhost:3000.
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run typecheck` | Type check (TypeScript 7) |
+| `npm run lint` | Lint with Oxlint |
 | `npm test` | Vitest in watch mode |
 | `npx vitest run` | Run the tests once |
 | `npm run test:coverage` | Tests with a coverage report |
@@ -50,9 +65,11 @@ The dev server opens at http://localhost:3000.
 
 ### GitHub Pages
 
-`.github/workflows/deploy.yml` deploys the site on every push to `main`. It type-checks, runs the tests, builds, and publishes `dist/` to Pages. To turn it on for a fork, go to Settings → Pages and set the source to "GitHub Actions".
+`.github/workflows/deploy.yml` deploys the site on every push to `main`. It lints, type-checks, runs the tests, builds, and publishes `dist/` to Pages. To turn it on for a fork, go to Settings → Pages and set the source to "GitHub Actions".
 
 The workflow passes the Pages URL to the build as `VITE_SITE_URL`. Vite takes its `base` path from that URL (`/react-spider-solitaire/` here), so assets and routes work under the repository subpath. The same value fills in the canonical link, Open Graph tags and `sitemap.xml`. Pages has no server rewrites, so the build also copies `index.html` to `404.html`; opening `/game` directly then still loads the app.
+
+`.github/workflows/ci.yml` runs the same checks on every pull request, without deploying.
 
 ### Docker
 
@@ -73,32 +90,52 @@ Leave `VITE_SITE_URL` empty if you don't need absolute URLs for SEO; the app the
 src/
   index.tsx              entry point, mounts <App /> in StrictMode
   seo.ts                 page titles and descriptions per route
+  i18n.ts                all interface text, English and Turkish
+  prefs.ts               settings store (difficulty, table, card back, language)
   types/game.ts          Card and GameState types
+  cards/
+    art.ts               which picture belongs to which card and back
+    styles.ts            turns them into a stylesheet keyed by data-face
   utils/
     game.ts              rules: deal, move validation, completed runs, stock, hints
+    save.ts              saves and restores the game in localStorage
+    stats.ts             wins, streaks and records per difficulty
     sound.ts             Web Audio sound effects and the mute setting
     toaster.ts           small DOM toasts for hints and errors
   ui/
-    App.tsx              router: "/" is the home page, "/game" is the board
-    Home.tsx             landing page with the rules
-    CardBoard.tsx        game state, undo history, animations, pause
-    Header.tsx           buttons, timer, move and set counters
+    App.tsx              router: "/" is the home page, "/game" is the board, anything else goes home
+    Home.tsx             landing page: difficulty, records and the rules
+    StatsTable.tsx       records per difficulty
+    CardBoard.tsx        game state, undo history, animations, keyboard, pause
+    Header.tsx           buttons, timer, score, move and set counters
     CardHolder.tsx       one tableau column
     Card.tsx             a single card; pointer dragging and tap-to-move
     CardBoardBottom.tsx  stock piles and the foundation
     StockCards.tsx       a stock pile you click to deal
-    WinDialog.tsx        native <dialog> shown when all eight runs are done
+    Dialog.tsx           native modal <dialog> the ones below are built on
+    NewGameDialog.tsx    difficulty, restart, and a warning before a game is dropped
+    SettingsDialog.tsx   table, card back, language and the list of keys
+    WinDialog.tsx        result shown when all eight runs are done
+    WinCascade.tsx       the bouncing cards behind it
+    Choice.tsx           radio buttons drawn as tiles; SuitChoice.tsx is the difficulty picker
+    icons.tsx            line icons
     Seo.tsx              updates the title and description on route change
   styles/                CSS Modules, one per component
-public/assets/game/      card images
+public/
+  sw.js                  service worker for offline play; the build fills in its file list
+  icons/                 app icons
 tests/
-  utils/game.test.ts     rules
-  ui/                    CardBoard, Card, Header and Seo components
-  setup.ts               jest-dom matchers for Vitest
+  cards.ts               helpers for building test positions
+  i18n.test.ts           languages and settings
+  utils/                 rules, hints, the saved game and statistics
+  ui/                    App, CardBoard, Card, Header and Seo components
+  setup.ts               jest-dom matchers, clears localStorage between tests
 ```
 
-Game state lives in `CardBoard.tsx` as `{ game, history }`. Every move calls a pure function from `utils/game.ts` (`moveStack`, `dealStockRow`), which returns new columns and any runs it cleared. The board pushes the previous state onto `history`, and that is all Undo needs. Before each update, the board records where every card sits on screen. After the update it animates each card from its old position to its new one (the FLIP technique), so the rules never have to know about animation.
+Game state lives in `CardBoard.tsx` as `{ game, history }`. Every move calls a pure function from `utils/game.ts` (`moveStack`, `dealStockRow`), which returns new columns and any runs it cleared. The board pushes the previous state onto `history`, and that is all Undo needs. After each move the same pair is written to `localStorage` by `utils/save.ts`. Before each update, the board records where every card sits on screen. After the update it animates each card from its old position to its new one (the FLIP technique), so the rules never have to know about animation.
 
 ## Built with
 
-React 19, TypeScript 7, Vite 8, React Router 8, CSS Modules, and Vitest 5 with React Testing Library. There are no other runtime dependencies.
+React 19, TypeScript 7, Vite 8, React Router 8, CSS Modules, Oxlint, and Vitest 5 with React Testing Library. There are no other runtime dependencies.
+
+The card pictures are in `public/assets/game`. The clubs and the red back (the PNG files) are the original set. The other suits, the four-colour deck and the other backs (WebP) were made from them.

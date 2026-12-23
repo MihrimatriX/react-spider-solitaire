@@ -1,52 +1,61 @@
-import { useEffect, useRef, type CSSProperties } from "react";
-import styles from "../styles/WinDialog.module.css";
+import type { CSSProperties } from "react";
+import Dialog from "./Dialog";
+import styles from "../styles/Dialog.module.css";
+import { formatTime, t } from "../i18n";
+import type { WinSummary } from "../utils/stats";
 
 interface WinDialogProps {
-  moves: number;
+  summary: WinSummary;
   onPlayAgain: () => void;
+  onReplay: () => void;
   onClose: () => void;
 }
 
-/** Native modal <dialog>: focus trap, Esc to close and the backdrop come from the browser. */
-export default function WinDialog({ moves, onPlayAgain, onClose }: WinDialogProps) {
-  const ref = useRef<HTMLDialogElement>(null);
+const FAN = ["CK", "HK", "SK", "DK", "CQ", "HQ", "SQ"];
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal?.();
-  }, []);
+export default function WinDialog({ summary, onPlayAgain, onReplay, onClose }: WinDialogProps) {
+  const handleClose = (value: string): void => {
+    if (value === "again") onPlayAgain();
+    else if (value === "replay") onReplay();
+    else onClose();
+  };
 
   return (
-    <dialog
-      ref={ref}
-      className={styles.dialog}
-      aria-labelledby="win-title"
-      onClose={(e) => (e.currentTarget.returnValue === "again" ? onPlayAgain() : onClose())}
-    >
-      <form method="dialog">
-        <button className={styles.close} value="close" aria-label="Close">
-          ×
+    <Dialog title={t("win.title")} onClose={handleClose}>
+      <div className={styles.fan} aria-hidden="true">
+        {FAN.map((face, i) => (
+          <span key={face} data-face={face} style={{ "--i": i } as CSSProperties} />
+        ))}
+      </div>
+      <p className={styles.text}>{t("win.text")}</p>
+      <dl className={styles.results}>
+        <div>
+          <dt>{t("stat.time")}</dt>
+          <dd>{formatTime(summary.time)}</dd>
+          {summary.newBestTime && <dd className={styles.record}>{t("win.bestTime")}</dd>}
+        </div>
+        <div>
+          <dt>{t("stat.score")}</dt>
+          <dd>{summary.score}</dd>
+          {summary.newBestScore && <dd className={styles.record}>{t("win.bestScore")}</dd>}
+        </div>
+        <div>
+          <dt>{t("stat.moves")}</dt>
+          <dd>{summary.moves}</dd>
+        </div>
+      </dl>
+      {summary.streak > 1 && <p className={styles.text}>{t("win.streak", { n: summary.streak })}</p>}
+      <div className={styles.actions}>
+        <button className={styles.secondary} value="close">
+          {t("close")}
         </button>
-        <h2 id="win-title" className={styles.title}>
-          You won
-        </h2>
-        <p className={styles.text}>
-          All eight King-to-Ace runs are complete in <strong>{moves}</strong> moves.
-        </p>
-        <div className={styles.cards} aria-hidden="true">
-          {Array.from({ length: 8 }, (_, i) => (
-            <span key={i} style={{ "--i": i } as CSSProperties} />
-          ))}
-        </div>
-        <div className={styles.actions}>
-          <button className={styles.primary} value="again" autoFocus>
-            Play again
-          </button>
-          <button className={styles.secondary} value="close">
-            Close
-          </button>
-        </div>
-      </form>
-    </dialog>
+        <button className={styles.secondary} value="replay">
+          {t("win.replay")}
+        </button>
+        <button className={styles.primary} value="again" data-autofocus>
+          {t("win.again")}
+        </button>
+      </div>
+    </Dialog>
   );
 }

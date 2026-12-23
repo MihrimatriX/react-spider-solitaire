@@ -14,10 +14,24 @@
   transition: box-shadow 0.15s ease;
 }
 
-.cardHolder[data-drop-hover="true"] {
+/* While dragging: every column that would take the cards, then the one under the pointer. */
+.cardHolder[data-drop-ok="true"] > :last-child,
+.emptyColumn[data-drop-ok="true"] {
   box-shadow:
-    0 0 0 2px var(--accent),
-    0 0 20px rgb(232 194 106 / 0.4);
+    0 0 0 2px rgb(232 194 106 / 0.6),
+    0 2px 6px rgb(var(--shadow) / 0.28);
+}
+
+.cardHolder[data-drop-ok="true"][data-drop-hover="true"] > :last-child,
+.emptyColumn[data-drop-ok="true"][data-drop-hover="true"] {
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0 26px rgb(232 194 106 / 0.65);
+}
+
+.cardHolder:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .cardHolder[data-hint="target"],
