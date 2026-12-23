@@ -1,44 +1,53 @@
-import { useEffect, useRef } from "react";
-import styles from "../styles/WinDialog.module.css";
+import { useState } from "react";
+import Dialog from "./Dialog";
+import SuitChoice from "./SuitChoice";
+import styles from "../styles/Dialog.module.css";
+import { t } from "../i18n";
+import type { SuitCount } from "../types/game";
 
 interface NewGameDialogProps {
-  onConfirm: () => void;
+  suits: SuitCount;
+  /** The game has moves in it, so starting over loses something. */
+  inProgress: boolean;
+  onStart: (suits: SuitCount) => void;
+  onRestart: () => void;
   onCancel: () => void;
 }
 
-/** Asks before a game in progress is thrown away. Esc cancels, and focus starts on "Keep playing". */
-export default function NewGameDialog({ onConfirm, onCancel }: NewGameDialogProps) {
-  const ref = useRef<HTMLDialogElement>(null);
+/** Picks the difficulty and asks before a game in progress is thrown away. */
+export default function NewGameDialog({
+  suits,
+  inProgress,
+  onStart,
+  onRestart,
+  onCancel,
+}: NewGameDialogProps) {
+  const [choice, setChoice] = useState(suits);
 
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal?.();
-  }, []);
+  const handleClose = (value: string): void => {
+    if (value === "new") onStart(choice);
+    else if (value === "restart") onRestart();
+    else onCancel();
+  };
 
   return (
-    <dialog
-      ref={ref}
-      className={styles.dialog}
-      aria-labelledby="new-game-title"
-      aria-describedby="new-game-text"
-      onClose={(e) => (e.currentTarget.returnValue === "new" ? onConfirm() : onCancel())}
-    >
-      <form method="dialog">
-        <h2 id="new-game-title" className={styles.title}>
-          Start a new game?
-        </h2>
-        <p id="new-game-text" className={styles.text}>
-          Your current game will be lost.
-        </p>
-        <div className={styles.actions}>
-          <button className={styles.secondary} value="cancel">
-            Keep playing
+    <Dialog title={t("new.title")} onClose={handleClose}>
+      <SuitChoice value={choice} onChange={setChoice} />
+      {inProgress && <p className={styles.text}>{t("new.warning")}</p>}
+      <div className={styles.actions}>
+        {/* First in the form, so Enter on a radio button keeps the game. */}
+        <button className={styles.secondary} value="cancel">
+          {t("new.cancel")}
+        </button>
+        {inProgress && (
+          <button className={styles.secondary} value="restart">
+            {t("new.restart")}
           </button>
-          <button className={styles.primary} value="new">
-            Start new game
-          </button>
-        </div>
-      </form>
-    </dialog>
+        )}
+        <button className={styles.primary} value="new">
+          {t("new.start")}
+        </button>
+      </div>
+    </Dialog>
   );
 }

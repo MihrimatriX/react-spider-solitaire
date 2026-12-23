@@ -1,29 +1,18 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { Icon, SettingsIcon } from "./icons";
+import { formatTime, t } from "../i18n";
 import styles from "../styles/Header.module.css";
 import { isMuted, setMuted } from "../utils/sound";
-
-/** 24px line icon; children are SVG shapes drawn with the current text colour. */
-const Icon = ({ children }: { children: ReactNode }) => (
-  <svg
-    className={styles.icon}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    {children}
-  </svg>
-);
 
 interface HeaderProps {
   completed: number;
   moveCount: number;
+  score?: number;
+  onHome?: () => void;
   onNewGame: () => void;
   onUndo?: () => void;
   onHint?: () => void;
+  onSettings?: () => void;
   canUndo?: boolean;
   paused?: boolean;
   onPauseChange?: (paused: boolean) => void;
@@ -32,19 +21,16 @@ interface HeaderProps {
   onTimeChange?: (seconds: number) => void;
 }
 
-const formatTime = (s: number): string => {
-  const mm = String(Math.floor((s % 3600) / 60));
-  const ss = String(s % 60).padStart(2, "0");
-  return s >= 3600 ? `${Math.floor(s / 3600)}:${mm.padStart(2, "0")}:${ss}` : `${mm}:${ss}`;
-};
-
 /** Top bar. The parent remounts it for each deal (via `key`), which resets the clock. */
 export default function Header({
   completed,
   moveCount,
+  score,
+  onHome,
   onNewGame,
   onUndo,
   onHint,
+  onSettings,
   canUndo = false,
   paused = false,
   onPauseChange,
@@ -59,7 +45,7 @@ export default function Header({
 
   useEffect(() => {
     if (!isRunning) return;
-    const id = setInterval(() => setTimer((t) => t + 1), 1000);
+    const id = setInterval(() => setTimer((seconds) => seconds + 1), 1000);
     return () => clearInterval(id);
   }, [isRunning]);
 
@@ -70,79 +56,110 @@ export default function Header({
     setSoundOn(!soundOn);
   };
 
-  const pauseLabel = isGameCompleted ? "Game finished" : isRunning ? "Pause game" : "Resume game";
+  const pauseLabel = t(isGameCompleted ? "nav.finished" : isRunning ? "nav.pause" : "nav.resume");
+  const soundLabel = t(soundOn ? "nav.mute" : "nav.unmute");
 
   return (
     <header className={styles.header}>
       <div className={styles.leftSection}>
+        {onHome && (
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.iconBtn}`}
+            onClick={onHome}
+            aria-label={t("nav.home")}
+            title={t("nav.home")}
+          >
+            <Icon>
+              <path d="m3 11 9-7.5 9 7.5" />
+              <path d="M5.5 9.5V20h13V9.5M10 20v-5.5h4V20" />
+            </Icon>
+          </button>
+        )}
         <button
           type="button"
           className={styles.btn}
           onClick={onNewGame}
-          aria-label="New game"
-          title="New game"
+          aria-label={t("nav.new")}
+          title={t("nav.new")}
         >
           <Icon>
             <rect x="3" y="7" width="11" height="14" rx="2" />
             <path d="M8 3.5h10a2 2 0 0 1 2 2V17" />
           </Icon>
-          <span className={styles.label}>New game</span>
+          <span className={styles.label}>{t("nav.new")}</span>
         </button>
         <button
           type="button"
           className={styles.btn}
           onClick={onUndo}
           disabled={!canUndo || userPaused}
-          aria-label="Undo"
-          title="Undo"
+          aria-label={t("nav.undo")}
+          title={t("nav.undo")}
         >
           <Icon>
             <path d="M9 14 4 9l5-5" />
             <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
           </Icon>
-          <span className={styles.label}>Undo</span>
+          <span className={styles.label}>{t("nav.undo")}</span>
         </button>
         <button
           type="button"
           className={styles.btn}
           onClick={onHint}
           disabled={userPaused || isGameCompleted}
-          aria-label="Hint"
-          title="Highlight a suggested move"
+          aria-label={t("nav.hint")}
+          title={t("nav.hintTitle")}
         >
           <Icon>
             <path d="M9.5 18h5M10.5 21.5h3" />
             <path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.6v.1h6v-.1c0-.6.3-1.2.8-1.6A6.5 6.5 0 0 0 12 2.5z" />
           </Icon>
-          <span className={styles.label}>Hint</span>
+          <span className={styles.label}>{t("nav.hint")}</span>
         </button>
       </div>
       <dl className={styles.stats}>
         <div className={styles.statItem}>
-          <dt className={styles.statLabel}>Sets</dt>
+          <dt className={styles.statLabel}>{t("stat.sets")}</dt>
           <dd
             className={`${styles.statValue} ${isGameCompleted ? styles.completed : ""}`}
           >
             {completed}/8
           </dd>
         </div>
+        {score !== undefined && (
+          <div className={styles.statItem}>
+            <dt className={styles.statLabel}>{t("stat.score")}</dt>
+            <dd className={styles.statValue}>{score}</dd>
+          </div>
+        )}
         <div className={styles.statItem}>
-          <dt className={styles.statLabel}>Moves</dt>
+          <dt className={styles.statLabel}>{t("stat.moves")}</dt>
           <dd className={styles.statValue}>{moveCount}</dd>
         </div>
         <div className={styles.statItem}>
-          <dt className={styles.statLabel}>Time</dt>
+          <dt className={styles.statLabel}>{t("stat.time")}</dt>
           <dd className={styles.statValue}>{formatTime(timer)}</dd>
         </div>
       </dl>
       <div className={styles.rightSection}>
+        {onSettings && (
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.iconBtn}`}
+            onClick={onSettings}
+            aria-label={t("nav.settings")}
+            title={t("nav.settings")}
+          >
+            <SettingsIcon />
+          </button>
+        )}
         <button
           type="button"
           className={`${styles.btn} ${styles.iconBtn}`}
           onClick={toggleSound}
-          aria-label={soundOn ? "Mute sounds" : "Unmute sounds"}
-          aria-pressed={!soundOn}
-          title={soundOn ? "Mute sounds" : "Unmute sounds"}
+          aria-label={soundLabel}
+          title={soundLabel}
         >
           <Icon>
             <path d="M11 5 6 9H3v6h3l5 4z" />

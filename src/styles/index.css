@@ -15,14 +15,54 @@
   --ink-dim: rgb(242 238 225 / 0.6);
   --accent: #e8c26a;
   --accent-ink: #2b2208;
+  /* Dialogs and toasts. */
+  --panel: #0f3b28;
   /* Shadow colour: the felt's own deep green, not black. */
   --shadow: 3 22 13;
   --font: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* Table colours; emerald is the default above. Also used by the swatches in Settings. */
+[data-table="emerald"] {
+  --felt-1: #1f6e49;
+  --felt-2: #11492f;
+  --felt-3: #072619;
+}
+
+[data-table="midnight"] {
+  --felt-1: #2f5288;
+  --felt-2: #16294b;
+  --felt-3: #0a1328;
+  --shadow: 4 10 26;
+  --panel: #182a4e;
+}
+
+[data-table="burgundy"] {
+  --felt-1: #8c3142;
+  --felt-2: #571a28;
+  --felt-3: #2a0a12;
+  --shadow: 32 5 13;
+  --panel: #4b1622;
+}
+
+[data-table="slate"] {
+  --felt-1: #525d6c;
+  --felt-2: #2b323d;
+  --felt-3: #14181f;
+  --shadow: 9 11 15;
+  --panel: #2a313c;
+}
+
 @media (orientation: portrait) {
   :root {
-    --fan: 1.8;
+    --fan: 2;
+  }
+}
+
+/* Phones held sideways: smaller cards, so long columns keep their ranks readable. */
+@media (max-height: 500px) {
+  :root {
+    --card-w: min(110px, calc((100vw - var(--safe-x) - 11 * var(--gap)) / 10), 15dvh);
   }
 }
 
@@ -66,14 +106,33 @@ a,
   touch-action: manipulation;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Toasts (see utils/toaster.ts) */
 .toast-region {
   position: fixed;
-  right: calc(16px + env(safe-area-inset-right, 0px));
+  left: 50%;
+  translate: -50% 0;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 1000;
-  max-width: min(360px, calc(100vw - 32px));
+  width: max-content;
+  max-width: min(420px, calc(100vw - 32px));
   pointer-events: none;
+}
+
+/* No room between the stock and the foundation: sit above them. */
+@media (max-width: 720px) {
+  .toast-region {
+    bottom: calc(var(--card-h) + 2 * var(--gap) + 16px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .toast {
@@ -83,7 +142,7 @@ a,
   border: 1px solid rgb(255 255 255 / 0.1);
   border-left: 4px solid var(--accent);
   border-radius: 10px;
-  background: rgb(9 36 24 / 0.92);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
   box-shadow: 0 10px 30px rgb(var(--shadow) / 0.55);
   backdrop-filter: blur(10px);
   font-size: 0.95rem;

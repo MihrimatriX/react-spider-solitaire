@@ -1,5 +1,5 @@
 /** Keeps the game in progress in localStorage, so a refresh or a closed tab doesn't lose it. */
-import type { Card, GameState } from "../types/game";
+import type { Card, GameState, SuitCount } from "../types/game";
 import { makeCard } from "./game";
 
 const GAME_KEY = "spider:game";
@@ -8,16 +8,17 @@ const TIME_KEY = "spider:time";
 
 export type SavedGame = { game: GameState; history: GameState[]; time: number };
 
-/** Cards are stored as their id, bit-flipped when face down; the rank follows from the id. */
-type PackedState = { decks: number[][]; foundation: number[][]; moveCount: number };
+/** Cards are stored as their id, bit-flipped when face down; rank and suit follow from the id. */
+type PackedState = { suits?: SuitCount; decks: number[][]; foundation: number[][]; moveCount: number };
 
 const packPiles = (piles: Card[][]): number[][] =>
   piles.map((pile) => pile.map((c) => (c.isDown ? ~c.id : c.id)));
 
-const unpackPiles = (piles: number[][]): Card[][] =>
-  piles.map((pile) => pile.map((n) => (n < 0 ? makeCard(~n, true) : makeCard(n, false))));
+const unpackPiles = (piles: number[][], suits: SuitCount): Card[][] =>
+  piles.map((pile) => pile.map((n) => makeCard(n < 0 ? ~n : n, n < 0, suits)));
 
-const pack = ({ decks, foundation, moveCount }: GameState): PackedState => ({
+const pack = ({ suits, decks, foundation, moveCount }: GameState): PackedState => ({
+  suits,
   decks: packPiles(decks),
   foundation: packPiles(foundation),
   moveCount,
@@ -25,14 +26,15 @@ const pack = ({ decks, foundation, moveCount }: GameState): PackedState => ({
 
 /** Throws unless the state holds 15 piles and each of the 104 cards exactly once. */
 const unpack = (state: PackedState): GameState => {
-  const decks = unpackPiles(state.decks);
-  const foundation = unpackPiles(state.foundation);
+  const { suits = 1, moveCount } = state;
+  const decks = unpackPiles(state.decks, suits);
+  const foundation = unpackPiles(state.foundation, suits);
   const ids = [...decks, ...foundation].flat().map((c) => c.id).sort((a, b) => a - b);
   const complete = ids.length === 104 && ids.every((id, i) => id === i);
-  if (decks.length !== 15 || !complete || !Number.isInteger(state.moveCount)) {
+  if (decks.length !== 15 || !complete || ![1, 2, 4].includes(suits) || !Number.isInteger(moveCount)) {
     throw new Error("Corrupt saved game");
   }
-  return { decks, foundation, moveCount: state.moveCount };
+  return { suits, decks, foundation, moveCount };
 };
 
 const write = (key: string, value: string): void => {

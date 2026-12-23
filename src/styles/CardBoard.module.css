@@ -46,7 +46,7 @@
   color: var(--ink);
   font: 700 2.4rem/1 var(--font);
   letter-spacing: -0.02em;
-  background: rgb(7 38 25 / 0.72);
+  background: rgb(var(--shadow) / 0.72);
   backdrop-filter: blur(14px) saturate(0.8);
   -webkit-backdrop-filter: blur(14px) saturate(0.8);
 }

@@ -1,141 +1,39 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { render } from "@testing-library/react";
 import Card from "../../src/ui/Card";
-import type { GameState, Card as CardType } from "../../src/types/game";
+import type { Card as CardType } from "../../src/types/game";
+import { card, col } from "../cards";
 
-// Mock the CSS module
-vi.mock("../../src/styles/Card.module.css", () => ({
-  default: {
-    card: "card-class",
-    dragging: "dragging-class",
-  },
-}));
-
-const createMockGameState = (): GameState => ({
-  decks: [
-    [
-      { rank: "K", isDown: false },
-      { rank: "Q", isDown: false },
-      { rank: "J", isDown: false },
-    ],
-    [{ rank: "A", isDown: false }],
-    [],
-  ],
-  moveCount: 0,
-});
-
-const renderCard = ({
-  game,
-  ...props
-}: {
-  data: CardType;
-  index: number;
-  game: GameState;
-  deckIndex: number;
-}) => {
-  return render(<Card {...props} column={game.decks[props.deckIndex] ?? []} />);
+const renderCard = (column: CardType[], index = 0): HTMLElement => {
+  const { container } = render(<Card data={column[index]} index={index} column={column} deckIndex={0} />);
+  return container.firstElementChild as HTMLElement;
 };
 
-describe("Card Component", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+describe("Card", () => {
+  it("shows its face and names itself for screen readers", () => {
+    const el = renderCard(col("QH"));
+    expect(el).toHaveAttribute("data-face", "HQ");
+    expect(el).toHaveAccessibleName("Queen of hearts");
+    expect(renderCard(col("10D"))).toHaveAccessibleName("10 of diamonds");
   });
 
-  describe("Rendering", () => {
-    it("should render card with valid data", () => {
-      const cardData: CardType = { rank: "K", isDown: false };
-      const game = createMockGameState();
-
-      const { container } = renderCard({
-        data: cardData,
-        index: 0,
-        game,
-        deckIndex: 0,
-      });
-
-      // Should render a div element
-      expect(container.firstChild).toBeInTheDocument();
-      expect(container.firstChild).toHaveClass("card-class");
-    });
-
-    it("should render face-down card", () => {
-      const cardData: CardType = { rank: "Q", isDown: true };
-      const game = createMockGameState();
-
-      const { container } = renderCard({
-        data: cardData,
-        index: 1,
-        game,
-        deckIndex: 0,
-      });
-
-      // Should render a div element
-      expect(container.firstChild).toBeInTheDocument();
-      expect(container.firstChild).toHaveClass("card-class");
-    });
-
+  it("gives nothing away while face down", () => {
+    const el = renderCard([card("Q", true, "H")]);
+    expect(el).toHaveAttribute("data-face", "back");
+    expect(el).toHaveAccessibleName("Face-down card");
+    expect(el).toHaveAttribute("data-can-drag", "false");
+    expect(el).not.toHaveAttribute("tabindex");
   });
 
-  describe("Card Properties", () => {
-    it("should handle different card ranks", () => {
-      const cardData: CardType = { rank: "A", isDown: false };
-      const game = createMockGameState();
+  it("can be dragged only as the start of an unbroken single-suit run", () => {
+    expect(renderCard(col("K", "Q", "J"))).toHaveAttribute("data-can-drag", "true");
+    expect(renderCard(col("K", "7"))).toHaveAttribute("data-can-drag", "false");
+    expect(renderCard(col("KS", "QH"))).toHaveAttribute("data-can-drag", "false");
+  });
 
-      const { container } = renderCard({
-        data: cardData,
-        index: 0,
-        game,
-        deckIndex: 1,
-      });
-
-      // Should render successfully
-      expect(container.firstChild).toBeInTheDocument();
-    });
-
-    it("should handle number cards", () => {
-      const cardData: CardType = { rank: "10", isDown: false };
-      const game = createMockGameState();
-
-      const { container } = renderCard({
-        data: cardData,
-        index: 0,
-        game,
-        deckIndex: 2,
-      });
-
-      // Should render successfully
-      expect(container.firstChild).toBeInTheDocument();
-    });
-
-    it("should not be draggable when run is invalid from this card", () => {
-      const game: GameState = {
-        decks: [
-          [
-            { rank: "K", isDown: false },
-            { rank: "7", isDown: false },
-          ],
-          ...Array.from({ length: 14 }, () => []),
-        ],
-              moveCount: 0,
-      };
-      const { container } = renderCard({
-        data: { rank: "K", isDown: false },
-        index: 0,
-        game,
-        deckIndex: 0,
-      });
-      expect(container.firstChild).toHaveAttribute("data-can-drag", "false");
-    });
-
-    it("should be draggable for a valid descending run from this card", () => {
-      const game = createMockGameState();
-      const { container } = renderCard({
-        data: { rank: "K", isDown: false },
-        index: 0,
-        game,
-        deckIndex: 0,
-      });
-      expect(container.firstChild).toHaveAttribute("data-can-drag", "true");
-    });
+  it("puts one Tab stop in a column, on the bottom card", () => {
+    const column = col("K", "Q");
+    expect(renderCard(column, 0)).toHaveAttribute("tabindex", "-1");
+    expect(renderCard(column, 1)).toHaveAttribute("tabindex", "0");
   });
 });

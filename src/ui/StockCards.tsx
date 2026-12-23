@@ -1,5 +1,6 @@
 import { useState } from "react";
 import styles from "../styles/StockCards.module.css";
+import { t } from "../i18n";
 import { showError } from "../utils/toaster";
 
 interface StockCardsProps {
@@ -28,21 +29,20 @@ export default function StockCards({
   const handleDeal = (): void => {
     if (blocked) {
       setShake(true);
-      showError("Fill empty columns before dealing.");
+      showError(t("stock.blocked"));
       return;
     }
     onDeal(index);
   };
 
-  const label = blocked
-    ? "Fill empty columns before dealing from the stock"
-    : `Deal one face-up card to each column (${size} in this pile, ${remaining} stock pile(s) left)`;
+  const label = blocked ? t("stock.blocked") : t("stock.deal", { size, remaining });
 
   return (
     <div
       className={`${styles.stockDeck}${blocked ? ` ${styles.blocked}` : ""}${shake ? ` ${styles.shake}` : ""}`}
       style={{ left: `calc(var(--gap) + env(safe-area-inset-left, 0px) + var(--card-w) * ${index * 0.22})` }}
       data-index={index.toString()}
+      data-face="back"
       data-hint={highlightDeal ? "deal" : undefined}
       data-stock-remaining={remaining}
       data-blocked={blocked ? "true" : "false"}

@@ -1,5 +1,7 @@
 import { useEffect, useRef, type PointerEvent } from "react";
-import { getRank, isValidDescendingRun } from "../utils/game";
+import { faceOf } from "../cards/styles";
+import { cardName, t } from "../i18n";
+import { isValidDescendingRun } from "../utils/game";
 import { sfx } from "../utils/sound";
 import type { Card as CardType } from "../types/game";
 import styles from "../styles/Card.module.css";
@@ -13,6 +15,10 @@ interface CardProps {
   /** CSS `top` value; defaults to a plain fan. */
   top?: string;
   hint?: "source" | "target";
+  /** Picked up with the keyboard. */
+  carried?: boolean;
+  /** Columns the run starting at `start` may be dropped on; they light up during a drag. */
+  dropTargets?: (from: number, start: number) => number[];
   /** Try to move the run starting at `start` onto column `to`; returns false if illegal. */
   onMove?: (from: number, start: number, to: number) => boolean;
   /** Tap/click on a movable card: move it to the best spot. */
@@ -25,6 +31,8 @@ type DragSession = {
   startY: number;
   cards: HTMLElement[];
   hover: HTMLElement | null;
+  /** Columns lit up as legal targets; undefined until the pointer has really moved. */
+  lit?: HTMLElement[];
 };
 
 const SNAP_MS = 180;
@@ -111,6 +119,8 @@ export default function Card({
   deckIndex,
   top,
   hint,
+  carried = false,
+  dropTargets,
   onMove,
   onAutoMove,
 }: CardProps) {
@@ -170,6 +180,12 @@ export default function Card({
     if (!session || event.pointerId !== session.pointerId) return;
     const dx = event.clientX - session.startX;
     const dy = event.clientY - session.startY;
+    if (!session.lit && Math.hypot(dx, dy) >= TAP_PX) {
+      session.lit = (dropTargets?.(deckIndex, index) ?? [])
+        .map(holderForColumn)
+        .filter((el) => el !== null);
+      session.lit.forEach((el) => el.setAttribute("data-drop-ok", "true"));
+    }
     session.cards.forEach((c) => {
       c.style.translate = `${dx}px ${dy}px`;
     });
@@ -190,6 +206,7 @@ export default function Card({
       /* already released */
     }
     setDropHover(session, null);
+    session.lit?.forEach((el) => el.removeAttribute("data-drop-ok"));
 
     const moved = Math.hypot(
       event.clientX - session.startX,
@@ -214,8 +231,7 @@ export default function Card({
       draggable={false}
       data-card-id={data.id}
       data-can-drag={canDrag ? "true" : "false"}
-      data-rank={getRank(data.rank).toString()}
-      data-original-rank={data.rank}
+      data-face={faceOf(data)}
       onPointerDown={pointerDown}
       onPointerMove={pointerMove}
       onPointerUp={(e) => endDrag(e, false)}
@@ -224,8 +240,11 @@ export default function Card({
       data-isdown={data.isDown.toString()}
       data-index={index.toString()}
       data-hint={hint}
-      role="img"
-      aria-label={data.isDown ? "Face-down card" : data.rank}
+      data-carried={carried ? "true" : undefined}
+      // One Tab stop per column, on its bottom card; arrow keys reach the rest (see CardBoard).
+      tabIndex={data.isDown ? undefined : index === column.length - 1 ? 0 : -1}
+      role={canDrag ? "button" : "img"}
+      aria-label={data.isDown ? t("card.down") : cardName(data)}
       className={styles.card}
       style={{
         top: top ?? `calc(var(--card-h) * ${index * 0.2})`,

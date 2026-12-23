@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
+import { usePrefs } from "../prefs";
 import { seoForPath } from "../seo";
 
 export default function Seo() {
-  const { title, description } = seoForPath(useLocation().pathname);
+  const { lang } = usePrefs();
+  const { title, description } = seoForPath(useLocation().pathname, lang);
 
   useEffect(() => {
     document.title = title;
