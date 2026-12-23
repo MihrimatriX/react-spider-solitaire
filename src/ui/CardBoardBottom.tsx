@@ -11,6 +11,8 @@ interface CardBoardBottomProps {
   blocked: boolean;
   onDeal: (index: number) => void;
   highlightDeal?: boolean;
+  /** Blocks clicks and keyboard focus, e.g. while paused. */
+  inert?: boolean;
 }
 
 export default function CardBoardBottom({
@@ -19,13 +21,14 @@ export default function CardBoardBottom({
   blocked,
   onDeal,
   highlightDeal = false,
+  inert = false,
 }: CardBoardBottomProps) {
   const filled = stockDecks.map((d) => d.length > 0);
   const remaining = filled.filter(Boolean).length;
   // Later piles render on top, so the visible pile is the last non-empty one.
   const topPile = filled.lastIndexOf(true);
   return (
-    <div className={styles.bottomCardBoard} data-raise>
+    <div className={styles.bottomCardBoard} data-raise inert={inert}>
       {stockDecks.map((stockDeck, index) => (
         <StockCards
           key={index}

@@ -27,6 +27,9 @@ interface HeaderProps {
   canUndo?: boolean;
   paused?: boolean;
   onPauseChange?: (paused: boolean) => void;
+  /** Seconds already on the clock when a saved game is resumed. */
+  initialTime?: number;
+  onTimeChange?: (seconds: number) => void;
 }
 
 const formatTime = (s: number): string => {
@@ -45,8 +48,10 @@ export default function Header({
   canUndo = false,
   paused = false,
   onPauseChange,
+  initialTime = 0,
+  onTimeChange,
 }: HeaderProps) {
-  const [timer, setTimer] = useState(0);
+  const [timer, setTimer] = useState(initialTime);
   const [soundOn, setSoundOn] = useState(() => !isMuted());
   const isGameCompleted = completed >= 8;
   const isRunning = !paused && !isGameCompleted;
@@ -58,10 +63,7 @@ export default function Header({
     return () => clearInterval(id);
   }, [isRunning]);
 
-  const handleNewGame = (): void => {
-    setTimer(0);
-    onNewGame();
-  };
+  useEffect(() => onTimeChange?.(timer), [timer, onTimeChange]);
 
   const toggleSound = (): void => {
     setMuted(soundOn);
@@ -76,7 +78,7 @@ export default function Header({
         <button
           type="button"
           className={styles.btn}
-          onClick={handleNewGame}
+          onClick={onNewGame}
           aria-label="New game"
           title="New game"
         >

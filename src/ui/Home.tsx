@@ -1,10 +1,12 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import styles from "../styles/Home.module.css";
+import { loadGame } from "../utils/save";
 
 const FAN = ["9", "10", "J", "Q", "K"];
 
 export default function Home() {
+  const inProgress = (loadGame()?.game.moveCount ?? 0) > 0;
   return (
     <div className={styles.page}>
       <div className={styles.content}>
@@ -27,7 +29,7 @@ export default function Home() {
             One suit, ten columns, eight runs from King down to Ace.
           </p>
           <Link to="/game" className={styles.startButton}>
-            Start game
+            {inProgress ? "Continue game" : "Start game"}
           </Link>
         </section>
         <section className={styles.rules} aria-labelledby="how-to-play">

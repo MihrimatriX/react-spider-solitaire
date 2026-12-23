@@ -161,21 +161,16 @@ describe("Header Component", () => {
       expect(screen.getByText("0:01")).toBeInTheDocument();
     });
 
-    it("should reset timer when new game is started", () => {
-      renderHeader();
+    it("should continue from a saved time and report each second", () => {
+      const onTimeChange = vi.fn();
+      renderHeader({ initialTime: 75, onTimeChange });
+      expect(screen.getByText("1:15")).toBeInTheDocument();
 
-      // Advance timer
       act(() => {
-        vi.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(1000);
       });
-      expect(screen.getByText("0:05")).toBeInTheDocument();
-
-      // Start new game
-      const newGameButton = screen.getByRole("button", { name: "New game" });
-      fireEvent.click(newGameButton);
-
-      // Timer should reset
-      expect(screen.getByText("0:00")).toBeInTheDocument();
+      expect(screen.getByText("1:16")).toBeInTheDocument();
+      expect(onTimeChange).toHaveBeenLastCalledWith(76);
     });
 
     it("should pause timer when game is completed", () => {

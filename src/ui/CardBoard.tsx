@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
+  bestTarget,
   dealStockRow,
   initiateGame,
   isDealBlocked,
@@ -12,8 +13,10 @@ import CardHolder from "./CardHolder";
 import styles from "../styles/CardBoard.module.css";
 import Header from "./Header";
 import CardBoardBottom from "./CardBoardBottom";
+import NewGameDialog from "./NewGameDialog";
 import WinDialog from "./WinDialog";
 import type { GameState } from "../types/game";
+import { clearSavedGame, loadGame, saveGame, saveTime } from "../utils/save";
 import { showInfo } from "../utils/toaster";
 import { sfx } from "../utils/sound";
 
@@ -66,17 +69,20 @@ const reducedMotion = (): boolean =>
   !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export default function CardBoard() {
-  const [{ game, history }, setStore] = useState(freshStore);
+  const [saved] = useState(loadGame);
+  const [{ game, history }, setStore] = useState<Store>(() => saved ?? freshStore());
   const [gameKey, setGameKey] = useState(0);
   // A hint belongs to the position it was computed for; any move makes it stale.
   const [hintState, setHintState] = useState<{ game: GameState; hint: GameHint; n: number }>();
   const [paused, setPaused] = useState(false);
   const [showWin, setShowWin] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false);
   const flipFrom = useRef<FlipFrom | null>(null);
-  const dealIn = useRef(true);
+  const dealIn = useRef(!saved);
   const hint = hintState?.game === game ? hintState.hint : null;
   const completed = game.foundation.length;
   const won = completed >= 8;
+  const covered = paused && !won;
 
   const startNewGame = (): void => {
     dealIn.current = true;
@@ -84,8 +90,20 @@ export default function CardBoard() {
     setGameKey((prev) => prev + 1);
     setPaused(false);
     setShowWin(false);
+    setConfirmNew(false);
     sfx.deal();
   };
+
+  const handleNewGame = (): void => {
+    // Only a game with moves in it is worth asking about.
+    if (game.moveCount > 0 && !won) setConfirmNew(true);
+    else startNewGame();
+  };
+
+  useEffect(() => {
+    if (won) clearSavedGame();
+    else saveGame(game, history);
+  }, [game, history, won]);
 
   useLayoutEffect(() => {
     const from = flipFrom.current;
@@ -163,11 +181,9 @@ export default function CardBoard() {
     commit(moveStack(game.decks, from, start, to));
 
   const handleAutoMove = (from: number, start: number): void => {
-    const best = listGameHints(game.decks).find(
-      (h) => h.kind === "move" && h.from === from && h.start === start,
-    );
-    if (best?.to === undefined) sfx.invalid();
-    else handleMove(from, start, best.to);
+    const to = bestTarget(game.decks, from, start);
+    if (to === undefined) sfx.invalid();
+    else handleMove(from, start, to);
   };
 
   const handleDeal = (index: number): void => {
@@ -197,7 +213,10 @@ export default function CardBoard() {
   const handleHint = (): void => {
     // Pressing Hint again on the same position cycles to the next suggestion.
     const n = hintState?.game === game ? hintState.n + 1 : 0;
-    const hints = listGameHints(game.decks);
+    const hints = listGameHints(
+      game.decks,
+      history.map((s) => s.decks),
+    );
     const h = hints[n % hints.length];
     setHintState({ game, hint: h, n });
     showInfo(h.text);
@@ -209,15 +228,17 @@ export default function CardBoard() {
       <Header
         completed={completed}
         moveCount={game.moveCount}
-        onNewGame={startNewGame}
+        onNewGame={handleNewGame}
         onUndo={handleUndo}
         onHint={handleHint}
         canUndo={history.length > 0}
         paused={paused}
         onPauseChange={setPaused}
+        initialTime={gameKey === 0 ? saved?.time : 0}
+        onTimeChange={saveTime}
       />
       <main className={styles.table}>
-        <div className={styles.board} data-testid="card-board">
+        <div className={styles.board} data-testid="card-board" inert={covered}>
           {game.decks.slice(0, 10).map((deck, index) => (
             <CardHolder
               deck={deck}
@@ -235,8 +256,9 @@ export default function CardBoard() {
           blocked={isDealBlocked(game.decks)}
           onDeal={handleDeal}
           highlightDeal={hint?.kind === "deal"}
+          inert={covered}
         />
-        {paused && !won && (
+        {covered && (
           <button
             type="button"
             className={styles.pauseOverlay}
@@ -248,6 +270,9 @@ export default function CardBoard() {
           </button>
         )}
       </main>
+      {confirmNew && (
+        <NewGameDialog onConfirm={startNewGame} onCancel={() => setConfirmNew(false)} />
+      )}
       {showWin && (
         <WinDialog
           moves={game.moveCount}

@@ -21,7 +21,9 @@ The game uses two decks of a single suit, 104 cards in total. At the start, ten 
 5. Clicking the stock deals one face-up card onto each column. You can't deal while a column is empty, unless fewer than ten cards are left on the table and the gaps could never be filled.
 6. A finished King-to-Ace run leaves the table on its own and goes to the foundation. Clear eight runs to win.
 
-The top bar has New game, Undo, Hint, a sound toggle and Pause, plus counters for completed sets, moves and time. Hint highlights a suggested move; pressing it again shows the next suggestion. Undo goes back one move at a time all the way to the deal. The clock stops when you pause or switch to another tab, and the sound setting is remembered in `localStorage`. With "reduce motion" turned on in the OS, cards skip their animations.
+The top bar has New game, Undo, Hint, a sound toggle and Pause, plus counters for completed sets, moves and time. Hint highlights a suggested move; pressing it again shows the next suggestion. It leaves out moves that would only take you in circles. Undo goes back one move at a time all the way to the deal. The clock stops when you pause or switch to another tab. New game asks first if you have already made a move. With "reduce motion" turned on in the OS, cards skip their animations.
+
+The game, its undo history, the clock and the sound setting are kept in `localStorage`, so you can refresh or close the tab and pick up where you left off.
 
 ## Running it locally
 
@@ -76,10 +78,11 @@ src/
   types/game.ts          Card and GameState types
   utils/
     game.ts              rules: deal, move validation, completed runs, stock, hints
+    save.ts              saves and restores the game in localStorage
     sound.ts             Web Audio sound effects and the mute setting
     toaster.ts           small DOM toasts for hints and errors
   ui/
-    App.tsx              router: "/" is the home page, "/game" is the board
+    App.tsx              router: "/" is the home page, "/game" is the board, anything else goes home
     Home.tsx             landing page with the rules
     CardBoard.tsx        game state, undo history, animations, pause
     Header.tsx           buttons, timer, move and set counters
@@ -87,17 +90,18 @@ src/
     Card.tsx             a single card; pointer dragging and tap-to-move
     CardBoardBottom.tsx  stock piles and the foundation
     StockCards.tsx       a stock pile you click to deal
+    NewGameDialog.tsx    asks before a game in progress is dropped
     WinDialog.tsx        native <dialog> shown when all eight runs are done
     Seo.tsx              updates the title and description on route change
   styles/                CSS Modules, one per component
 public/assets/game/      card images
 tests/
-  utils/game.test.ts     rules
-  ui/                    CardBoard, Card, Header and Seo components
-  setup.ts               jest-dom matchers for Vitest
+  utils/                 rules, hints and the saved game
+  ui/                    App, CardBoard, Card, Header and Seo components
+  setup.ts               jest-dom matchers, clears localStorage between tests
 ```
 
-Game state lives in `CardBoard.tsx` as `{ game, history }`. Every move calls a pure function from `utils/game.ts` (`moveStack`, `dealStockRow`), which returns new columns and any runs it cleared. The board pushes the previous state onto `history`, and that is all Undo needs. Before each update, the board records where every card sits on screen. After the update it animates each card from its old position to its new one (the FLIP technique), so the rules never have to know about animation.
+Game state lives in `CardBoard.tsx` as `{ game, history }`. Every move calls a pure function from `utils/game.ts` (`moveStack`, `dealStockRow`), which returns new columns and any runs it cleared. The board pushes the previous state onto `history`, and that is all Undo needs. After each move the same pair is written to `localStorage` by `utils/save.ts`. Before each update, the board records where every card sits on screen. After the update it animates each card from its old position to its new one (the FLIP technique), so the rules never have to know about animation.
 
 ## Built with
 

@@ -5,6 +5,7 @@ import {
   isValidMove,
   checkCompletedSet,
   isValidDescendingRun,
+  bestTarget,
   listGameHints,
   tableauHasEmptyColumn,
   dealStockRow,
@@ -385,6 +386,68 @@ describe("Game Utils", () => {
       decks[2] = []; // 9 lone cards: no move fills column 2 without emptying another
       decks[10] = [{ rank: "A", isDown: true }];
       expect(findGameHint(decks).kind).toBe("deal");
+    });
+  });
+
+  describe("hints that would go in circles", () => {
+    let id = 0;
+    const col = (...ranks: string[]): Card[] =>
+      ranks.map((rank) => ({ id: id++, rank, isDown: false }));
+    /** Ten columns (padded with lone 5s, which nothing here fits on) and one stock pile. */
+    const board = (cols: Card[][], stock = col("A")): Card[][] => [
+      ...cols,
+      ...Array.from({ length: 10 - cols.length }, () => col("5")),
+      stock,
+      ...Array.from({ length: 4 }, () => []),
+    ];
+
+    it("skips moving part of a run onto an equal one, but a tap still allows it", () => {
+      const decks = board([col("Q", "J"), col("Q")]);
+      expect(listGameHints(decks).map((h) => h.kind)).toEqual(["deal"]);
+      expect(bestTarget(decks, 0, 1)).toBe(1);
+    });
+
+    it("reports stuck when only sideways moves are left and the stock is empty", () => {
+      const decks = board([col("Q", "J"), col("Q")], []);
+      expect(listGameHints(decks).map((h) => h.kind)).toEqual(["stuck"]);
+    });
+
+    it("doesn't talk about dealing when the stock is empty", () => {
+      const decks = board([col("Q", "J"), [], col("5", "4")], []);
+      expect(listGameHints(decks).every((h) => h.kind !== "empty" && h.kind !== "deal")).toBe(true);
+    });
+
+    it("still suggests moving part of a run onto a longer one", () => {
+      const decks = board([col("Q", "J"), col("K", "Q")]);
+      expect(listGameHints(decks)[0]).toMatchObject({ kind: "move", from: 0, start: 1, to: 1 });
+    });
+
+    it("asks to fill an empty column, then to deal instead of emptying it again", () => {
+      const decks = board([col("Q", "J"), []]);
+      expect(listGameHints(decks)[0].kind).toBe("empty");
+      const filled = moveStack(decks, 0, 1, 1)!.decks;
+      expect(listGameHints(filled)[0]).toMatchObject({ kind: "move", from: 1, to: 0 });
+      expect(listGameHints(filled, [decks])[0].kind).toBe("deal");
+    });
+
+    it("always runs out of moves when hints are followed from a real deal", () => {
+      for (let game = 0; game < 50; game++) {
+        let decks = initiateGame();
+        const past: Card[][][] = [];
+        for (;;) {
+          const hint = listGameHints(decks, past)[0];
+          const next =
+            hint.kind === "move"
+              ? moveStack(decks, hint.from!, hint.start!, hint.to!)
+              : hint.kind === "deal"
+                ? dealStockRow(decks, decks.slice(10).findLastIndex((d) => d.length > 0))
+                : null;
+          if (!next) break;
+          past.push(decks);
+          decks = next.decks;
+          expect(past.length).toBeLessThan(500);
+        }
+      }
     });
   });
 
