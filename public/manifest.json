@@ -1,13 +1,31 @@
 {
   "short_name": "Spider Solitaire",
   "name": "Spider Solitaire - Free Online Card Game",
-  "description": "Play Spider Solitaire online for free! Classic card game with beautiful graphics, timer, hints, and undo features.",
+  "description": "Play Spider Solitaire with one, two or four suits. Hints, undo, statistics, and it works offline.",
   "icons": [
     {
-      "src": "soliter.png",
-      "sizes": "256x256",
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "start_url": "./",
