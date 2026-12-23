@@ -11,7 +11,7 @@ interface WinDialogProps {
   onClose: () => void;
 }
 
-const FAN = ["SK", "HK", "CK", "DK", "SQ", "HQ", "CQ"];
+const FAN = ["CK", "HK", "SK", "DK", "CQ", "HQ", "SQ"];
 
 export default function WinDialog({ summary, onPlayAgain, onReplay, onClose }: WinDialogProps) {
   const handleClose = (value: string): void => {

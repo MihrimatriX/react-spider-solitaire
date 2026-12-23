@@ -6,9 +6,9 @@ import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
-/** Everything the game needs offline: the build minus source maps, crawler files, install icons and old artwork. */
+/** Everything the game needs offline: the build minus source maps, crawler files, install icons and an unused image. */
 function precacheList(dist: string): string[] {
-  const skip = /\.map$|^(index|404)\.html$|^(sw\.js|robots\.txt|sitemap\.xml|og-image\.jpg|soliter\.png)$|^assets\/game\/|^icons\/icon-(512|mask)/;
+  const skip = /\.map$|^(index|404)\.html$|^(sw\.js|robots\.txt|sitemap\.xml|og-image\.jpg|soliter\.png)$|^icons\/icon-(512|mask)/;
   return fs
     .readdirSync(dist, { recursive: true, withFileTypes: true })
     .filter((f) => f.isFile())

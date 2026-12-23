@@ -440,8 +440,8 @@ describe("Game Utils", () => {
       for (const suits of [1, 2, 4] as const) {
         const cards = initiateGame(suits).flat();
         expect(new Set(cards.map((c) => c.suit)).size).toBe(suits);
-        expect(cards.filter((c) => c.suit === "S")).toHaveLength(104 / suits);
-        expect(cards.filter((c) => c.suit === "S" && c.rank === "K")).toHaveLength(8 / suits);
+        expect(cards.filter((c) => c.suit === "C")).toHaveLength(104 / suits);
+        expect(cards.filter((c) => c.suit === "C" && c.rank === "K")).toHaveLength(8 / suits);
       }
     });
 

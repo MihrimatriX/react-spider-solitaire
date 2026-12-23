@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { faceUri } from "../cards/art";
+import { faceUrl } from "../cards/art";
 import { usePrefs } from "../prefs";
 import styles from "../styles/WinCascade.module.css";
 import type { Card } from "../types/game";
@@ -32,7 +32,7 @@ export default function WinCascade({ foundation }: { foundation: Card[][] }) {
     const queue = Array.from({ length: 8 }, (_, rank) =>
       foundation.map((run, pile) => {
         const image = new Image();
-        image.src = faceUri(run[rank].suit, run[rank].rank, fourColour);
+        image.src = faceUrl(run[rank].suit, run[rank].rank, fourColour);
         return { image, x: piles[pile].left, y: piles[pile].top };
       }),
     ).flat();

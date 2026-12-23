@@ -278,7 +278,7 @@ describe("keyboard", () => {
     press("ArrowRight");
     press(" ");
     expect(columnOf(NINE)).toBe("2");
-    expect(screen.getByText("9 of spades moved to column 3.")).toBeInTheDocument();
+    expect(screen.getByText("9 of clubs moved to column 3.")).toBeInTheDocument();
   });
 
   it("puts a picked-up card back with Escape", () => {

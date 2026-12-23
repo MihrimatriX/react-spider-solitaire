@@ -1,7 +1,7 @@
 import Choice from "./Choice";
 import Dialog from "./Dialog";
 import styles from "../styles/Dialog.module.css";
-import { BACKS, backUri, type CardBack } from "../cards/art";
+import { BACKS, backUrl, type CardBack } from "../cards/art";
 import { t, type TextKey } from "../i18n";
 import { LANGS, setPrefs, TABLES, usePrefs, type Lang, type Table } from "../prefs";
 
@@ -41,7 +41,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
         options={(Object.keys(BACKS) as CardBack[]).map((value) => ({
           value,
           label: t(`back.${value}`),
-          preview: <img className={styles.backPreview} src={backUri(value)} alt="" />,
+          preview: <img className={styles.backPreview} src={backUrl(value)} alt="" />,
         }))}
       />
       <label className={styles.toggle}>

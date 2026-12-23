@@ -8,7 +8,7 @@ Play it here: **https://mihrimatrix.github.io/react-spider-solitaire/**
 
 ## What it is for
 
-The project is a small, complete card game you can open in a browser tab and play without signing up or installing anything. It also works as a reference for a few front-end techniques that come up in games: FLIP animations for cards moving between piles, card faces drawn as SVG in code, sound effects synthesized with the Web Audio API instead of audio files, and game rules kept as pure functions so they can be tested without rendering anything.
+The project is a small, complete card game you can open in a browser tab and play without signing up or installing anything. It also works as a reference for a few front-end techniques that come up in games: FLIP animations for cards moving between piles, sound effects synthesized with the Web Audio API instead of audio files, and game rules kept as pure functions so they can be tested without rendering anything.
 
 ## How to play
 
@@ -94,9 +94,8 @@ src/
   prefs.ts               settings store (difficulty, table, card back, language)
   types/game.ts          Card and GameState types
   cards/
-    art.ts               draws the card faces and backs as SVG
-    glyphs.ts            outlines of the rank characters
-    styles.ts            turns the art into a stylesheet keyed by data-face
+    art.ts               which picture belongs to which card and back
+    styles.ts            turns them into a stylesheet keyed by data-face
   utils/
     game.ts              rules: deal, move validation, completed runs, stock, hints
     save.ts              saves and restores the game in localStorage
@@ -137,4 +136,6 @@ Game state lives in `CardBoard.tsx` as `{ game, history }`. Every move calls a p
 
 ## Built with
 
-React 19, TypeScript 7, Vite 8, React Router 8, CSS Modules, Oxlint, and Vitest 5 with React Testing Library. There are no other runtime dependencies. The rank characters on the cards are outlines from [Bree Serif](https://fonts.google.com/specimen/Bree+Serif) (SIL Open Font License 1.1).
+React 19, TypeScript 7, Vite 8, React Router 8, CSS Modules, Oxlint, and Vitest 5 with React Testing Library. There are no other runtime dependencies.
+
+The card pictures are in `public/assets/game`. The clubs and the red back (the PNG files) are the original set. The other suits, the four-colour deck and the other backs (WebP) were made from them.

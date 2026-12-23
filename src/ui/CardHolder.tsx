@@ -6,7 +6,8 @@ import { t } from "../i18n";
 
 /** Vertical step to the next card, as a fraction of card height. */
 const DOWN_STEP = 0.08;
-const UP_STEP = 0.22;
+/** Just enough to show a covered card's rank and suit. */
+const UP_STEP = 0.25;
 
 /** Natural fan: how far each card sits below the first, in card heights. */
 const fanOffsets = (deck: CardType[]): number[] => {

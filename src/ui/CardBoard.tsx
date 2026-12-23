@@ -403,7 +403,7 @@ export default function CardBoard({ onHome }: { onHome?: () => void }) {
         initialTime={gameKey === 0 ? saved?.time : 0}
         onTimeChange={handleTime}
       />
-      <main className={styles.table} data-compact>
+      <main className={styles.table}>
         {/* The keys act on the focused card; the group only collects them. */}
         {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
         <div

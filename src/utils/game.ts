@@ -2,7 +2,8 @@ import { cardShort, t } from "../i18n";
 import type { Card, CardRank, GameState, Suit, SuitCount } from "../types/game";
 
 const RANKS: CardRank[] = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
-const SUITS: Suit[] = ["S", "H", "D", "C"];
+/** In the order they join the game: one suit is clubs, two add hearts. */
+const SUITS: Suit[] = ["C", "H", "S", "D"];
 
 /** In-place Fisher–Yates. */
 const shuffle = <T>(a: T[]): T[] => {

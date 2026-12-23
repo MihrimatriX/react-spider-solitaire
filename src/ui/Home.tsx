@@ -9,7 +9,7 @@ import { setPrefs, usePrefs } from "../prefs";
 import styles from "../styles/Home.module.css";
 import { loadGame } from "../utils/save";
 
-const FAN = ["C9", "D10", "SJ", "HQ", "SK"];
+const FAN = ["H9", "C10", "DJ", "SQ", "CK"];
 const RULES = ["rule.1", "rule.2", "rule.3", "rule.4", "rule.5", "rule.6"] as const;
 
 export default function Home() {
